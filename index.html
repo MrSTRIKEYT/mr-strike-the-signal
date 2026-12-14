@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MR STRIKE: THE SIGNAL — Prototipo 0.7</title>
+<title>MR STRIKE: THE SIGNAL — Prototipo 0.8</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d10;color:#eef2ef;font-family:Arial,sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
@@ -35,14 +35,14 @@ button{border:1px solid #647078;background:rgba(7,15,19,.88);color:#f4f6f5;borde
 <body>
 <div id="game"></div>
 <div id="top">
- <div id="brand">MR STRIKE: THE SIGNAL / PROTOTIPO 0.7<div id="clock">DÍA 1 · 11:15 AM · BRIGHT FALLS</div><div id="sanity">CORDURA <span id="sanityValue">100%</span><div id="sanityTrack"><div id="sanityFill"></div></div></div></div>
+ <div id="brand">MR STRIKE: THE SIGNAL / PROTOTIPO 0.8<div id="clock">DÍA 1 · 11:15 AM · BRIGHT FALLS</div><div id="sanity">CORDURA <span id="sanityValue">100%</span><div id="sanityTrack"><div id="sanityFill"></div></div></div></div>
  <button id="view">VISTA: 3.ª</button><button id="inventory">INVENTARIO</button><button id="journalTop">DIARIO</button><button id="pause">PAUSA</button>
 </div>
 <div id="reticle"></div>
 
 <div id="stick"><div id="knob"></div></div>
-<div id="actions"><button id="investigate">INVESTIGAR</button><button id="sleep">DORMIR</button><button id="cameraItem">CÁMARA</button><button id="record" style="display:none">REC: OFF</button><button id="nightVision" style="display:none">VISIÓN NOC.: OFF</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
-<div id="toast"></div><div id="camHud" style="display:none;position:fixed;inset:8% 5% 13%;border:1px solid #b7c4c2;background:rgba(5,10,13,.13);pointer-events:none;padding:14px;color:#f4f5ef;text-shadow:0 1px 5px #000;font:12px monospace;letter-spacing:2px"><div style="display:flex;justify-content:space-between"><b id="recLabel">● STANDBY</b><b id="camBattery">BAT 100%</b></div><div class="camCenter">SIGNAL SEARCH · VHS</div><div class="camTime">SP · <span id="recTime">00:00</span></div></div>
+<div id="actions"><button id="investigate">INVESTIGAR</button><button id="sleep">DORMIR</button><button id="hideBtn" style="display:none">ESCONDERSE</button><button id="cameraItem">CÁMARA</button><button id="record" style="display:none">REC: OFF</button><button id="nightVision" style="display:none">VISIÓN NOC.: OFF</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
+<div id="toast"></div><div id="stealth" style="display:none;position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);width:min(88vw,360px);padding:16px;background:rgba(4,9,12,.96);border:1px solid #9ba9a5;border-radius:14px;text-align:center;z-index:5"><b id="stealthTitle">NO HAGAS RUIDO</b><p id="stealthText">Mantén pulsado para controlar la respiración.</p><div style="height:9px;background:#263235;border-radius:8px;overflow:hidden"><div id="stealthFill" style="height:100%;width:100%;background:#a9c7b4"></div></div><button id="stealthHold" style="width:100%;margin-top:12px">MANTENER</button></div><div id="camHud" style="display:none;position:fixed;inset:8% 5% 13%;border:1px solid #b7c4c2;background:rgba(5,10,13,.13);pointer-events:none;padding:14px;color:#f4f5ef;text-shadow:0 1px 5px #000;font:12px monospace;letter-spacing:2px"><div style="display:flex;justify-content:space-between"><b id="recLabel">● STANDBY</b><b id="camBattery">BAT 100%</b></div><div class="camCenter">SIGNAL SEARCH · VHS</div><div class="camTime">SP · <span id="recTime">00:00</span></div></div>
 <div id="panel"><h2 id="panelTitle">DIARIO PERSONAL</h2><div id="panelBody"></div><button id="closePanel">CERRAR</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -62,7 +62,7 @@ for(const x of [-7.4,7.4]){const s=new THREE.Mesh(new THREE.PlaneGeometry(2,180)
 const stripeMat=new THREE.MeshBasicMaterial({color:0xe7dfad});
 for(let z=5;z>-130;z-=8){const m=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,3.4),stripeMat);m.position.set(0,.04,z);scene.add(m)}
 function mat(c){return new THREE.MeshLambertMaterial({color:c})}
-const treeSolids=[];const cameraBlockers=[];
+const treeSolids=[];const cameraBlockers=[];const hideSpots=[];
 function tree(x,z,scale=1,haunted=false){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2*scale,.28*scale,2.5*scale,7),mat(0x3e332b));trunk.position.set(x,1.2*scale,z);scene.add(trunk);cameraBlockers.push(trunk);
  for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.45-i*.25)*scale,2.5*scale,7),mat(haunted?0x182321:0x263b35));cone.position.set(x,(2.3+i*.72)*scale,z);scene.add(cone);cameraBlockers.push(cone)}
@@ -71,7 +71,7 @@ function tree(x,z,scale=1,haunted=false){
 const solidAreas=[];
 function addWall(x,y,z,w,h,d,color=0x77736b){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);scene.add(m);solidAreas.push({x,z,w,d});cameraBlockers.push(m);return m;}
 function house(x,z,variant=0){
- const w=10,h=5.2,d=9,wall=.42,door=2.0,front=z+d/2;
+ const w=12,h=5.8,d=11,wall=.42,door=2.0,front=z+d/2;
  const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),mat(0x625d55));floor.position.set(x,.03,z);scene.add(floor);
  // Back and side walls
  addWall(x,h/2,z-d/2,w,h,wall,0x77736b);addWall(x-w/2+wall/2,h/2,z,wall,h,d,0x77736b);addWall(x+w/2-wall/2,h/2,z,wall,h,d,0x77736b);
@@ -80,11 +80,21 @@ function house(x,z,variant=0){
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(door,.8,wall),mat(0x77736b));lintel.position.set(x,h-.4,front);scene.add(lintel);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(7.3,2.8,4),mat(variant%2?0x343a3b:0x393a3b));roof.rotation.y=Math.PI/4;roof.position.set(x,6.4,z);scene.add(roof);cameraBlockers.push(roof);
  const doorMesh=new THREE.Mesh(new THREE.BoxGeometry(1.85,3.8,.16),mat(0x443329));doorMesh.position.set(x+.82,1.95,front-.12);doorMesh.rotation.y=-Math.PI/2;scene.add(doorMesh);cameraBlockers.push(doorMesh);doorMesh.userData.isDoor=true;
- const winMat=new THREE.MeshBasicMaterial({color:0x26363a});for(const wx of [x-3.1,x+3.1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,.08),winMat);win.position.set(wx,2.8,front+.02);scene.add(win);}
+ const winMat=new THREE.MeshBasicMaterial({color:0x26363a});for(const wx of [x-3.8,x+3.8]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,.08),winMat);win.position.set(wx,2.8,front+.02);scene.add(win);}
+ // Interior: bed, bedside table and a wardrobe that can be used as hiding places.
+ const bed=new THREE.Group();const mattress=new THREE.Mesh(new THREE.BoxGeometry(2.5,.38,3.1),mat(0xb7b2a5));mattress.position.y=.72;bed.add(mattress);const frame=new THREE.Mesh(new THREE.BoxGeometry(2.65,.5,3.25),mat(0x493b32));frame.position.y=.38;bed.add(frame);const pillow=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.55),mat(0xd7d5ca));pillow.position.set(0,1,-1.08);bed.add(pillow);bed.position.set(x-2.35,0,z-1.0);scene.add(bed);
+ const wardrobe=new THREE.Mesh(new THREE.BoxGeometry(1.35,3.2,.9),mat(0x49382e));wardrobe.position.set(x+3.1,1.6,z-2.7);scene.add(wardrobe);
+ const table=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.8),mat(0x59483a));table.position.set(x+2.1,.48,z+1.1);scene.add(table);
+ hideSpots.push({x:x-2.35,z:z-1.0,type:'bed',label:'Debajo de la cama'}, {x:x+3.1,z:z-2.7,type:'closet',label:'Dentro del clóset'});
+ // Some houses receive an upper-floor silhouette and a small bathroom partition.
+ if(variant===1||variant===4){const upper=new THREE.Mesh(new THREE.BoxGeometry(w-1,.18,d-1),mat(0x514b45));upper.position.set(x,3.15,z);scene.add(upper);const stair=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.8,3.8),mat(0x55473b));stair.position.set(x-3.2,1.4,z+1.8);stair.rotation.x=-.16;scene.add(stair);}
+ if(variant===2||variant===5){const partition=new THREE.Mesh(new THREE.BoxGeometry(.16,2.6,2.5),mat(0x77736b));partition.position.set(x+1.3,1.3,z+2.3);scene.add(partition);const tub=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,2),mat(0xc6c9c4));tub.position.set(x+2.5,.35,z+2.4);scene.add(tub);}
 }
 [[-14,-9], [15,-22], [-18,-42], [17,-57], [-14,-76], [15,-94]].forEach((p,i)=>house(p[0],p[1],i));
 // Forest density is concentrated away from streets and house plots.
 for(let i=0;i<82;i++){let side=i%2?1:-1;let z=-4-Math.floor(i/2)*2.8;let x=side*(18+(i%7)*2.2);if(Math.abs(x)<9)continue;let nearHouse=[[-14,-9],[15,-22],[-18,-42],[17,-57],[-14,-76],[15,-94]].some(([hx,hz])=>Math.abs(x-hx)<7&&Math.abs(z-hz)<7);if(!nearHouse)tree(x,z,.78+(i%4)*.13);}
+// Refuerzo del bosque: más árboles en profundidad, dejando libre el sendero principal.
+for(let i=0;i<100;i++){const side=i%2?1:-1;const z=-88-Math.floor(i/2)*1.9;const x=side*(38+(i%9)*2.1);tree(x,z,.85+(i%5)*.12);}
 // A few roadside trees, kept clear of the road and house interiors.
 for(const [x,z] of [[-10,-16],[10,-32],[-10,-52],[10,-68],[-10,-86],[10,-104]])tree(x,z,.8);
 // Sendero de tierra que se interna en el bosque y conduce al hospital.
@@ -116,7 +126,10 @@ const stopRoof=new THREE.Mesh(new THREE.BoxGeometry(4,.18,2),mat(0x343b3d));stop
 for(const x of [8.2,11.8]){const post=new THREE.Mesh(new THREE.BoxGeometry(.14,2.7,.14),mat(0x444c4d));post.position.set(x,1.35,-36);scene.add(post)}
 const sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,.75,.12),mat(0x263c40));sign.position.set(10,2.15,-34.95);scene.add(sign);
 // Daytime traffic: cars move at a believable town-road speed.
-const cars=[];function makeCar(z,color,offset){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,3.2),mat(color));body.position.y=.65;g.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(1.35,.62,1.55),mat(0x28383d));top.position.set(0,1.18,-.1);g.add(top);g.position.set(offset,0,z);scene.add(g);cars.push(g)}makeCar(-15,0x59666a,1.2);makeCar(-82,0x6c6257,-1.1);
+const cars=[];function makeCar(z,color,offset,kind='car',speed=10){const g=new THREE.Group();const dims=kind==='truck'?[2.25,1.15,4.6]:kind==='sport'?[1.9,.48,3.8]:kind==='van'?[2.1,1.15,3.7]:[1.8,.65,3.2];const body=new THREE.Mesh(new THREE.BoxGeometry(...dims),mat(color));body.position.y=dims[1]/2;g.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(dims[0]*.76,.62,dims[2]*.48),mat(0x28383d));top.position.set(0,dims[1]+.18,-.1);g.add(top);g.position.set(offset,0,z);g.userData.speed=speed;g.userData.kind=kind;scene.add(g);cars.push(g)}makeCar(-15,0x59666a,1.2,'car',10);makeCar(-82,0x6c6257,-1.1,'van',8);makeCar(-48,0x8b2929,1.4,'sport',16);makeCar(-108,0x777c80,-1.3,'truck',7);
+// Rare flyover event; seeing it is recorded as a future achievement condition.
+let helicopterSeen=false,helicopter=null,helicopterActive=false,helicopterCooldown=0,helicopterRollDay=-1,helicopterWillAppear=false,helicopterSpawnedDay=-1;
+function spawnHelicopter(){helicopter=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,1.2),mat(0x3c4548));helicopter.add(body);const tail=new THREE.Mesh(new THREE.BoxGeometry(2.1,.18,.22),mat(0x30383a));tail.position.z=-1.45;helicopter.add(tail);const rotor=new THREE.Mesh(new THREE.BoxGeometry(4,.08,.12),mat(0x202629));rotor.position.y=.62;helicopter.add(rotor);helicopter.position.set(-100,34,-80);scene.add(helicopter);helicopterActive=true;}
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.BoxGeometry(.85,1.25,.48),mat(0x18252a));torso.position.y=1.25;player.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xc6ad91));head.position.y=2.12;player.add(head);
@@ -152,14 +165,14 @@ function clue(x,z,title,desc,color=0x9caa9c){
  const thing=new THREE.Mesh(new THREE.BoxGeometry(.48,.04,.32),new THREE.MeshLambertMaterial({color,emissive:color,emissiveIntensity:.08}));thing.position.y=.17;obj.add(thing);scene.add(obj);
  clues.push({obj,title,desc,found:false});
 }
-clue(2,-16,'Una nota húmeda','La tinta está corrida. Solo se distingue una frase: «No sigas la señal cuando las luces parpadeen».');
-clue(-3,-29,'Fotografía vieja','La fotografía muestra estos mismos árboles. Al fondo hay una figura que no recuerdas haber visto.');
-clue(10,-48,'Grabadora portátil','La grabadora contiene unos segundos de estática y una voz que pronuncia tu nombre.');
+clue(-16.2,-10,'Una nota húmeda','La tinta está corrida. Solo se distingue una frase: «No sigas la señal cuando las luces parpadeen».');
+clue(12.8,-23,'Fotografía vieja','La fotografía muestra estos mismos árboles. Al fondo hay una figura que no recuerdas haber visto.');
+clue(-20.8,-43,'Grabadora portátil','La grabadora contiene unos segundos de estática y una voz que pronuncia tu nombre.');
 // anomalous silhouette between trees
 const shadow=new THREE.Group();shadow.position.set(-17,0,-4.2);
 const dark=new THREE.MeshBasicMaterial({color:0x090f11});
 const shBody=new THREE.Mesh(new THREE.CapsuleGeometry(.48,1.5,4,7),dark);shBody.position.y=1.45;shadow.add(shBody);
-const shHead=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),dark);shHead.position.y=2.55;shadow.add(shHead);scene.add(shadow);shadow.visible=false;let shadowSeen=false,shadowVanished=false;
+const shHead=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),dark);shHead.position.y=2.55;shadow.add(shHead);scene.add(shadow);shadow.visible=false;let shadowSeen=false,shadowVanished=false;let isHidden=false,hideType='',shadowAlert=false,breathHeld=false,stealthProgress=0,captureCount=0;let lastShadowMove=0;const hideBtn=document.querySelector('#hideBtn'),stealthBox=document.querySelector('#stealth'),stealthHold=document.querySelector('#stealthHold'),stealthFill=document.querySelector('#stealthFill');
 
 let yaw=0,pitch=-.12,zoom=6.5,firstPerson=false,lightOn=false;
 const clockEl=document.querySelector('#clock');
@@ -191,6 +204,12 @@ document.querySelector('#investigate').onclick=investigate;
 const investigationNotes=[];
 function investigate(){let best=null,dist=3.4;for(const c of clues){if(c.found)continue;let d=player.position.distanceTo(c.obj.position);if(d<dist){dist=d;best=c;}}if(best){best.found=true;const stamp=clockEl.textContent;investigationNotes.push({title:best.title,desc:best.desc,stamp});openPanel(best.title,`<p>${best.desc}</p><p><i>Se ha guardado en el apartado INVESTIGACIONES del diario.</i></p>`);}else{showToast('No hay nada que investigar cerca. Acércate a un objeto.');}}
 
+function nearestHideSpot(){let best=null,dist=2.7;for(const h of hideSpots){const d=Math.hypot(player.position.x-h.x,player.position.z-h.z);if(d<dist){dist=d;best=h;}}return best;}
+function enterHide(){const spot=nearestHideSpot();if(!spot||isHidden)return;isHidden=true;hideType=spot.type;player.visible=false;hideBtn.style.display='none';const closeShadow=shadow.visible&&player.position.distanceTo(shadow.position)<18;shadowAlert=closeShadow;if(closeShadow){stealthBox.style.display='block';document.querySelector('#stealthTitle').textContent=hideType==='bed'?'CONTROLA TU RESPIRACIÓN':'NO HAGAS RUIDO';document.querySelector('#stealthText').textContent=hideType==='bed'?'Mantén pulsado MANTENER hasta que la sombra se aleje.':'Agáchate y mantén pulsado hasta que la sombra pase.';stealthProgress=0;stealthFill.style.width='100%';}else{showToast(spot.label+'. Pulsa SALIR cuando sea seguro.');hideBtn.textContent='SALIR';hideBtn.style.display='block';}}
+function leaveHide(){isHidden=false;player.visible=true;shadowAlert=false;breathHeld=false;stealthBox.style.display='none';hideBtn.textContent='ESCONDERSE';hideBtn.style.display='none';showToast('Has salido del escondite.');}
+hideBtn.onclick=()=>{if(isHidden){leaveHide();return;}enterHide();};
+stealthHold.addEventListener('pointerdown',e=>{e.preventDefault();breathHeld=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>stealthHold.addEventListener(ev,()=>breathHeld=false));
+function caughtByShadow(){captureCount++;isHidden=false;player.visible=true;stealthBox.style.display='none';breathHeld=false;shadowAlert=false;shadow.position.set(-17,0,-4.2);player.position.set(0,0,5);yaw=0;firstPerson=false;document.querySelector('#view').textContent='VISTA: 3.ª';if(captureCount===1){openPanel('LA SOMBRA SE APIADÓ DE TI','<p>La sombra se ha apiadado de ti.</p><p>Te quedan dos intentos.</p><button id="continueRun">CONTINUAR</button>');}else if(captureCount===2){openPanel('LA SOMBRA DUDA','<p>Está empezando a dudar si dejarte escapar… o atraparte para siempre.</p><p>Te queda un último intento.</p><button id="continueRun">CONTINUAR</button>');}else{captureCount=0;minutes=11*60+15;setSanity(100);investigationNotes.length=0;clues.forEach(c=>c.found=false);openPanel('LA SOMBRA YA SE HARTÓ','<p>La sombra ya se hartó. Ya no tienes a dónde ir.</p><p>Has perdido. La historia vuelve a comenzar desde cero.</p><button id="continueRun">VOLVER A EMPEZAR</button>');}document.querySelector('#continueRun').onclick=()=>{closePanel();lastMinute=performance.now();};}
 function blocked(x,z){
  for(const a of solidAreas){if(Math.abs(x-a.x)<a.w/2+.38&&Math.abs(z-a.z)<a.d/2+.38)return true;}
  for(const t of treeSolids){if(Math.hypot(x-t.x,z-t.z)<t.r+.42)return true;}
@@ -216,11 +235,15 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let previousFrame=0;const cameraRay=new THREE.Raycaster();let cameraPositionSmooth=null;
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previousFrame?((now-previousFrame)/1000):.016);previousFrame=now;updateTime(now);
  // Traffic is rare and mostly a daytime detail.
- const isNight=minutes/60%24>=20||minutes/60%24<6;cars.forEach((car,i)=>{car.visible=!isNight||i===0&&Math.floor(now/1000)%300<5;if(car.visible){car.position.z-=(i===0?9.5:12.5)*dt;if(car.position.z<-115)car.position.z=8;}});
+ const isNight=minutes/60%24>=20||minutes/60%24<6;cars.forEach((car,i)=>{car.visible=!isNight||((Math.floor(now/1000)+i*37)%95<8);if(car.visible){car.position.z-=car.userData.speed*dt;if(car.position.z<-115)car.position.z=8;}});
+ const currentDay=Math.floor(minutes/1440);if(currentDay!==helicopterRollDay){helicopterRollDay=currentDay;helicopterWillAppear=Math.random()<(.10+Math.random()*.20);helicopterSpawnedDay=-1;}const hourNow=Math.floor((minutes%1440)/60);if(!helicopterActive&&helicopterWillAppear&&helicopterSpawnedDay!==currentDay&&hourNow>=9&&hourNow<=18&&now>helicopterCooldown){spawnHelicopter();helicopterSpawnedDay=currentDay;}if(helicopterActive&&helicopter){helicopter.position.x+=dt*12;if(helicopter.position.x>110){scene.remove(helicopter);helicopter=null;helicopterActive=false;helicopterCooldown=now+180000;}if(!helicopterSeen&&player.position.distanceTo(helicopter.position)<100){helicopterSeen=true;investigationNotes.push({title:'Lo vi pasar',stamp:clockEl.textContent,desc:'Un helicóptero cruzó el cielo de Bright Falls. No sé de dónde venía ni adónde iba.'});showToast('Logro secreto descubierto: Lo vi pasar.');}}
  clouds.forEach((c,i)=>{c.position.x+=.55*dt*(i%2?1:-1);if(c.position.x>165)c.position.x=-165;if(c.position.x<-165)c.position.x=165;});
- const shadowDist=player.position.distanceTo(shadow.position);shadow.visible=!shadowVanished&&shadowDist<50;
- if(shadow.visible&&shadowDist<8){shadow.visible=false;shadowVanished=true;if(!shadowSeen){shadowSeen=true;investigationNotes.push({title:'Una presencia en la ventana',stamp:clockEl.textContent,desc:'Vi una figura observándome desde una ventana. Cuando me acerqué, desapareció. Sentí que no debía mirarla, pero al final lo hice.'});showToast('La figura desapareció.');}}
- if(shadow.visible){const toShadow=shadow.position.clone().sub(player.position).normalize();const look=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));if(toShadow.dot(look)>.94&&shadowDist<50&&!shadowSeen){showToast('NO LO VEAS');shadowSeen=true;investigationNotes.push({title:'No debía mirarla',stamp:clockEl.textContent,desc:'Sentí como que no lo debí ver, pero al final lo vi. La figura estaba observándome desde lejos.'});}}
+ const nightForShadow=(minutes/60)%24>=20||(minutes/60)%24<6;let shadowDist=player.position.distanceTo(shadow.position);shadow.visible=!shadowVanished&&nightForShadow&&shadowDist<58;
+ if(shadow.visible&&!isHidden&&shadowDist<26&&now-lastShadowMove>90){const chase=player.position.clone().sub(shadow.position);chase.y=0;if(chase.length()>2.2){chase.normalize();shadow.position.addScaledVector(chase,dt*1.45);}lastShadowMove=now;shadowDist=player.position.distanceTo(shadow.position);}
+ if(shadow.visible&&shadowDist<2.35&&!isHidden)caughtByShadow();
+ if(!isHidden&&nearestHideSpot()){hideBtn.style.display='block';hideBtn.textContent='ESCONDERSE';}else if(!isHidden)hideBtn.style.display='none';
+ if(isHidden&&shadowAlert){if(breathHeld){stealthProgress+=dt;stealthFill.style.width=Math.max(0,100-stealthProgress*18)+'%';}else{stealthProgress=Math.max(0,stealthProgress-dt*.7);stealthFill.style.width=Math.max(0,100-stealthProgress*18)+'%';}if(stealthProgress>=5.2){stealthBox.style.display='none';shadowAlert=false;hideBtn.textContent='SALIR';hideBtn.style.display='block';showToast('La sombra pasó de largo. Espera antes de salir.');}if(!breathHeld&&stealthProgress>1.5&&shadowDist<3.5)caughtByShadow();}
+ if(shadow.visible){const toShadow=shadow.position.clone().sub(player.position).normalize();const look=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));if(toShadow.dot(look)>.94&&shadowDist<50&&!shadowSeen){showToast('NO LO VEAS');shadowSeen=true;investigationNotes.push({title:'No debía mirarla',stamp:clockEl.textContent,desc:'Sentí que no debía mirarla. La figura estaba observándome desde lejos.'});}}
  
  if(now-lastBatteryTick>1000){if(lightOn&&lightBattery>0)lightBattery=Math.max(0,lightBattery-.035);if(recording&&cameraBattery>0){cameraBattery=Math.max(0,cameraBattery-.11);recordSeconds++;}lastBatteryTick=now;document.querySelector('#camBattery').textContent='BAT '+Math.ceil(cameraBattery)+'%';document.querySelector('#recTime').textContent=String(Math.floor(recordSeconds/60)).padStart(2,'0')+':'+String(recordSeconds%60).padStart(2,'0');if(cameraBattery<=0&&recording){recording=false;recordBtn.textContent='REC: OFF';document.querySelector('#recLabel').textContent='● STANDBY';showToast('Batería de la cámara agotada.');}if(lightBattery<=0&&lightOn){lightOn=false;document.querySelector('#light').textContent='LUZ: SIN BATERÍA';showToast('La batería de la linterna se agotó.');}}
 
@@ -228,6 +251,8 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previ
  let forward=-(moveY||0),side=moveX||0;
  if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;
  const speed=(keys.shift?7:4.2)*.016;
+ if(isHidden||document.querySelector('#panel').style.display==='block'){forward=0;side=0;}
+ if(player.position.z>10&&forward>0){forward=0;if(!window.noReturnShown){window.noReturnShown=true;showToast('No puedo volver. No tengo a dónde ir.');}}
  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  const nextPos=player.position.clone().addScaledVector(fwd,forward*speed).addScaledVector(right,side*speed);
  if(!blocked(nextPos.x,nextPos.z)){player.position.copy(nextPos);}else{const xOnly=player.position.clone().addScaledVector(right,side*speed);const zOnly=player.position.clone().addScaledVector(fwd,forward*speed);if(!blocked(xOnly.x,xOnly.z))player.position.copy(xOnly);else if(!blocked(zOnly.x,zOnly.z))player.position.copy(zOnly);}

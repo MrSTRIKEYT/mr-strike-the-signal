@@ -1,5 +1,18 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.7
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.8
 
-Contiene: nubes grandes y abundantes, opción para dormir 1/3/6/12 horas, indicador de cordura y primer sendero del bosque hacia el hospital. Conserva los controles, cámara, inventario, diario, linterna, ciclo día/noche y colisiones del prototipo anterior.
+Actualización experimental basada en el prototipo 0.7.
 
-Para actualizar: reemplaza index.html en la raíz del repositorio de GitHub y confirma los cambios. Se requiere conexión a internet para cargar Three.js desde jsDelivr.
+Novedades:
+- Interiores amueblados en las casas: camas, mesas y clósets.
+- Escondites utilizables cerca de camas y clósets.
+- Minijuego de sigilo: mantener pulsado para controlar la respiración o agacharse mientras pasa la sombra.
+- La sombra puede perseguir al jugador durante la noche.
+- Sistema narrativo de tres capturas: misericordia, duda y reinicio desde cero.
+- Más árboles en el bosque y pistas colocadas dentro de casas.
+- Vehículos variados (auto, deportivo, camioneta y camión), con velocidades distintas y menor tráfico nocturno.
+- Evento de helicóptero con probabilidad diaria aleatoria del 10 al 30%; anotación/logro secreto «Lo vi pasar».
+- Mensaje al intentar regresar por el límite inicial: «No puedo volver. No tengo a dónde ir».
+
+Controles táctiles: joystick para moverse, arrastrar la pantalla para mirar, botones de acción y ESconDERSE al estar cerca de una cama o clóset. Durante el minijuego, mantén pulsado MANTENER hasta que la sombra pase.
+
+Nota: prototipo experimental. La segunda planta es una primera estructura visual; no todas las habitaciones tienen todavía navegación vertical completa. Requiere internet para cargar Three.js desde jsDelivr.
