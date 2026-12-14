@@ -1,5 +1,5 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.6
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.7
 
-Cambios: cámara con altura mínima para evitar atravesar el suelo; nubes más extendidas, planas y distribuidas por el cielo, con movimiento suave. Se conservan los controles, el movimiento, la cámara y el inventario.
+Contiene: nubes grandes y abundantes, opción para dormir 1/3/6/12 horas, indicador de cordura y primer sendero del bosque hacia el hospital. Conserva los controles, cámara, inventario, diario, linterna, ciclo día/noche y colisiones del prototipo anterior.
 
-Reemplaza index.html en la raíz de GitHub y pulsa Commit changes. Requiere internet para cargar Three.js.
+Para actualizar: reemplaza index.html en la raíz del repositorio de GitHub y confirma los cambios. Se requiere conexión a internet para cargar Three.js desde jsDelivr.

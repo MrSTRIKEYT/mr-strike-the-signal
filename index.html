@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MR STRIKE: THE SIGNAL — Prototipo 0.4</title>
+<title>MR STRIKE: THE SIGNAL — Prototipo 0.7</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d10;color:#eef2ef;font-family:Arial,sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
 #top{position:fixed;top:env(safe-area-inset-top,8px);left:12px;right:12px;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
 #brand{font-size:clamp(11px,2.3vw,17px);letter-spacing:2px;text-shadow:0 2px 5px #000;flex:1}
 #clock{font-size:12px;margin-top:8px;color:#d4ddd8;letter-spacing:.5px}
+#sanity{margin-top:7px;width:150px;max-width:42vw;font-size:10px;letter-spacing:1px;color:#e1e8e4;text-shadow:0 1px 4px #000}#sanityTrack{height:6px;background:rgba(0,0,0,.65);border:1px solid rgba(220,230,230,.55);border-radius:8px;overflow:hidden;margin-top:4px}#sanityFill{height:100%;width:100%;background:#a9c7b4;transition:width .35s,background .35s}
 button{border:1px solid #647078;background:rgba(7,15,19,.88);color:#f4f6f5;border-radius:12px;padding:13px 15px;font-size:clamp(11px,2.5vw,16px);min-height:44px}
 #top button{pointer-events:auto}
 #view{padding:8px 12px;min-height:36px;font-size:12px;letter-spacing:1px}
@@ -34,13 +35,13 @@ button{border:1px solid #647078;background:rgba(7,15,19,.88);color:#f4f6f5;borde
 <body>
 <div id="game"></div>
 <div id="top">
- <div id="brand">MR STRIKE: THE SIGNAL / PROTOTIPO 0.4<div id="clock">DÍA 1 · 11:15 AM · BRIGHT FALLS</div></div>
+ <div id="brand">MR STRIKE: THE SIGNAL / PROTOTIPO 0.7<div id="clock">DÍA 1 · 11:15 AM · BRIGHT FALLS</div><div id="sanity">CORDURA <span id="sanityValue">100%</span><div id="sanityTrack"><div id="sanityFill"></div></div></div></div>
  <button id="view">VISTA: 3.ª</button><button id="inventory">INVENTARIO</button><button id="journalTop">DIARIO</button><button id="pause">PAUSA</button>
 </div>
 <div id="reticle"></div>
 
 <div id="stick"><div id="knob"></div></div>
-<div id="actions"><button id="investigate">INVESTIGAR</button><button id="cameraItem">CÁMARA</button><button id="record" style="display:none">REC: OFF</button><button id="nightVision" style="display:none">VISIÓN NOC.: OFF</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
+<div id="actions"><button id="investigate">INVESTIGAR</button><button id="sleep">DORMIR</button><button id="cameraItem">CÁMARA</button><button id="record" style="display:none">REC: OFF</button><button id="nightVision" style="display:none">VISIÓN NOC.: OFF</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
 <div id="toast"></div><div id="camHud" style="display:none;position:fixed;inset:8% 5% 13%;border:1px solid #b7c4c2;background:rgba(5,10,13,.13);pointer-events:none;padding:14px;color:#f4f5ef;text-shadow:0 1px 5px #000;font:12px monospace;letter-spacing:2px"><div style="display:flex;justify-content:space-between"><b id="recLabel">● STANDBY</b><b id="camBattery">BAT 100%</b></div><div class="camCenter">SIGNAL SEARCH · VHS</div><div class="camTime">SP · <span id="recTime">00:00</span></div></div>
 <div id="panel"><h2 id="panelTitle">DIARIO PERSONAL</h2><div id="panelBody"></div><button id="closePanel">CERRAR</button></div>
 <script type="module">
@@ -54,7 +55,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWi
 
 const hemi=new THREE.HemisphereLight(0xc9d9df,0x4a5145,1.05); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe7c2,1.1); sun.position.set(-25,40,18); scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),new THREE.MeshLambertMaterial({color:0x53634f})); ground.rotation.x=-Math.PI/2; ground.position.y=-.06; scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,340),new THREE.MeshLambertMaterial({color:0x53634f})); ground.rotation.x=-Math.PI/2; ground.position.set(0,-.06,-55); scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(13,180),new THREE.MeshLambertMaterial({color:0x303638})); road.rotation.x=-Math.PI/2; road.position.set(0,.01,-48); scene.add(road);
 const sidewalkMat=new THREE.MeshLambertMaterial({color:0xaaa797});
 for(const x of [-7.4,7.4]){const s=new THREE.Mesh(new THREE.PlaneGeometry(2,180),sidewalkMat);s.rotation.x=-Math.PI/2;s.position.set(x,.02,-48);scene.add(s)}
@@ -86,6 +87,29 @@ function house(x,z,variant=0){
 for(let i=0;i<82;i++){let side=i%2?1:-1;let z=-4-Math.floor(i/2)*2.8;let x=side*(18+(i%7)*2.2);if(Math.abs(x)<9)continue;let nearHouse=[[-14,-9],[15,-22],[-18,-42],[17,-57],[-14,-76],[15,-94]].some(([hx,hz])=>Math.abs(x-hx)<7&&Math.abs(z-hz)<7);if(!nearHouse)tree(x,z,.78+(i%4)*.13);}
 // A few roadside trees, kept clear of the road and house interiors.
 for(const [x,z] of [[-10,-16],[10,-32],[-10,-52],[10,-68],[-10,-86],[10,-104]])tree(x,z,.8);
+// Sendero de tierra que se interna en el bosque y conduce al hospital.
+const trailPoints=[[8,-78],[10,-94],[13,-110],[18,-126],[23,-142],[26,-155]];
+const trailMat=mat(0x756b53);
+for(let i=0;i<trailPoints.length-1;i++){
+ const [x1,z1]=trailPoints[i],[x2,z2]=trailPoints[i+1];const dx=x2-x1,dz=z2-z1;
+ const seg=new THREE.Mesh(new THREE.BoxGeometry(5.2,.09,Math.hypot(dx,dz)+1),trailMat);
+ seg.position.set((x1+x2)/2,.015,(z1+z2)/2);seg.rotation.y=Math.atan2(dx,dz);scene.add(seg);
+}
+// Árboles que enmarcan el sendero sin bloquearlo.
+for(const [x,z,sc] of [[2,-112,1.1],[30,-111,1.15],[5,-128,1.2],[34,-132,1.1],[12,-150,1.2],[39,-151,1.25],[-2,-145,1.15],[43,-166,1.2],[8,-170,1.1]])tree(x,z,sc);
+// Hospital visible al final del camino; su interior se ampliará en una versión posterior.
+const hospital=new THREE.Group();hospital.position.set(27,0,-164);scene.add(hospital);
+const hospWall=mat(0x777c7a),hospDark=mat(0x303b3e),hospGlass=new THREE.MeshBasicMaterial({color:0x263a40});
+const hospBody=new THREE.Mesh(new THREE.BoxGeometry(22,10,16),hospWall);hospBody.position.y=5;hospital.add(hospBody);
+const hospRoof=new THREE.Mesh(new THREE.BoxGeometry(23,.7,17),hospDark);hospRoof.position.y=10.35;hospital.add(hospRoof);
+for(const x of [-7,-2,3,8]){const win=new THREE.Mesh(new THREE.BoxGeometry(2.3,2.1,.12),hospGlass);win.position.set(x,6.7,8.08);hospital.add(win);}
+const hospDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,4,.18),mat(0x303436));hospDoor.position.set(0,2,8.1);hospital.add(hospDoor);
+const signBoard=new THREE.Mesh(new THREE.BoxGeometry(7,1.4,.35),hospDark);signBoard.position.set(0,9.1,8.25);hospital.add(signBoard);
+const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#263438';signCtx.fillRect(0,0,512,128);signCtx.fillStyle='#e5e9e6';signCtx.font='bold 66px Arial';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('HOSPITAL',256,67);const signTexture=new THREE.CanvasTexture(signCanvas);const signText=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.15),new THREE.MeshBasicMaterial({map:signTexture}));signText.position.set(.25,9.1,8.46);hospital.add(signText);
+const crossV=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.12),new THREE.MeshBasicMaterial({color:0xb83c3c}));crossV.position.set(-2.4,9.1,8.48);hospital.add(crossV);
+const crossH=new THREE.Mesh(new THREE.BoxGeometry(1.1,.55,.12),new THREE.MeshBasicMaterial({color:0xb83c3c}));crossH.position.set(-2.4,9.1,8.48);hospital.add(crossH);
+solidAreas.push({x:27,z:-164,w:22,d:16});cameraBlockers.push(hospBody,hospRoof);
+
 // Bus stop as a small town landmark.
 const stopBase=new THREE.Mesh(new THREE.BoxGeometry(4,.18,2),mat(0x777b78));stopBase.position.set(10,.12,-36);scene.add(stopBase);
 const stopRoof=new THREE.Mesh(new THREE.BoxGeometry(4,.18,2),mat(0x343b3d));stopRoof.position.set(10,2.7,-36);scene.add(stopRoof);
@@ -105,7 +129,22 @@ const lampGlow=new THREE.PointLight(0xddeaff,0,4);lampGlow.position.set(0,1.7,0)
 
 // Visible sun and soft clouds make the daytime sky readable.
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.2,16,12),new THREE.MeshBasicMaterial({color:0xffdf86}));sunDisc.position.set(-42,48,-105);scene.add(sunDisc);
-const clouds=[];for(let i=0;i<24;i++){const g=new THREE.Group();const cloudMat=new THREE.MeshLambertMaterial({color:0xe4e9e8,transparent:true,opacity:.66,depthWrite:false});const puffCount=4+(i%3);for(let j=0;j<puffCount;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),cloudMat);const spread=j-(puffCount-1)/2;puff.position.set(spread*1.45,Math.sin(j*1.7)*.18,(j%2)*.55);puff.scale.set(3.1+(j%2)*.55,.48+(j%3)*.08,1.35+(j%2)*.2);g.add(puff)}g.position.set(-105+(i%6)*42,38+(i%4)*3,-115+Math.floor(i/6)*48);g.rotation.y=(i%5)*.24;scene.add(g);clouds.push(g)}
+const clouds=[];
+// Grandes cúmulos: siluetas suaves y anchas, con muchas capas superpuestas.
+const cloudGeo=new THREE.SphereGeometry(1,14,10);
+const cloudMaterials=[0xe9eeee,0xe2e8e9,0xf0f1ed].map(color=>new THREE.MeshLambertMaterial({color,transparent:true,opacity:.82,depthWrite:false}));
+for(let i=0;i<28;i++){
+ const g=new THREE.Group();const count=7+(i%2);
+ for(let j=0;j<count;j++){
+  const puff=new THREE.Mesh(cloudGeo,cloudMaterials[(i+j)%cloudMaterials.length]);
+  const a=(j/count)*Math.PI*2;const ring=j===0?0:(j%2?1:1.35);
+  puff.position.set(Math.cos(a)*ring*3.2+(j%3-1)*.45,(j===0?0:Math.sin(j*2.1)*.45),Math.sin(a)*ring*2.0);
+  const core=j===0; puff.scale.set(core?7.8:4.2+(j%3)*.8,core?2.6:2.0+(j%2)*.35,core?4.6:3.1+(j%3)*.35);
+  g.add(puff);
+ }
+ g.position.set(-138+(i%7)*46,43+(i%5)*2.2,-145+Math.floor(i/7)*67);
+ g.rotation.y=(i%6)*.31;g.scale.setScalar(.88+(i%4)*.12);scene.add(g);clouds.push(g);
+}
 const clues=[];
 function clue(x,z,title,desc,color=0x9caa9c){
  const obj=new THREE.Group();obj.position.set(x,0,z);
@@ -124,8 +163,11 @@ const shHead=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),dark);shHead.posit
 
 let yaw=0,pitch=-.12,zoom=6.5,firstPerson=false,lightOn=false;
 const clockEl=document.querySelector('#clock');
-let minutes=11*60+15, lastMinute=performance.now();
-function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA 1 · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x101b22:0x9baeb1);scene.fog.color.set(night?0x101b22:0x9baeb1);hemi.intensity=night?.24:1.05;sun.intensity=night?.04:1.1;sunDisc.visible=!night;for(const c of clouds)c.visible=!night;flashlight.intensity=lightOn&&lightBattery>0?5.2:0;lampGlow.intensity=lightOn&&lightBattery>0?.24:0;if(night&&minutes%60===20)showToast('Has oído algo entre los árboles…');}
+let minutes=11*60+15, lastMinute=performance.now();let sanity=100,lastSanityTick=performance.now();
+function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA ${Math.floor(minutes/1440)+1} · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x101b22:0x9baeb1);scene.fog.color.set(night?0x101b22:0x9baeb1);hemi.intensity=night?.24:1.05;sun.intensity=night?.04:1.1;sunDisc.visible=!night;for(const c of clouds)c.visible=!night;flashlight.intensity=lightOn&&lightBattery>0?5.2:0;lampGlow.intensity=lightOn&&lightBattery>0?.24:0;if(night&&minutes%60===20)showToast('Has oído algo entre los árboles…');}
+function setSanity(v){sanity=THREE.MathUtils.clamp(v,0,100);document.querySelector('#sanityValue').textContent=Math.round(sanity)+'%';const fill=document.querySelector('#sanityFill');fill.style.width=sanity+'%';fill.style.background=sanity<30?'#a65c58':sanity<60?'#b5a36a':'#a9c7b4';}
+function advanceSleep(hours){minutes+=Math.round(hours*60);lastMinute=performance.now();setSanity(sanity+Math.min(18,hours*2.2));closePanel();showToast(`Has dormido ${hours} ${hours===1?'hora':'horas'}.`);updateTime(performance.now());}
+document.querySelector('#sleep').onclick=()=>{openPanel('DESCANSAR',`<p>¿Cuánto tiempo quieres dormir?</p><p>El tiempo avanzará y el ciclo de día y noche cambiará.</p><div id="sleepChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button data-hours="1">1 HORA</button><button data-hours="3">3 HORAS</button><button data-hours="6">6 HORAS</button><button data-hours="12">12 HORAS</button></div>`);document.querySelectorAll('#sleepChoices button').forEach(b=>b.onclick=()=>advanceSleep(Number(b.dataset.hours)));};
 function showToast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.style.display='none',3500)}
 function openPanel(title,body){document.querySelector('#panelTitle').textContent=title;document.querySelector('#panelBody').innerHTML=body;document.querySelector('#panel').style.display='block';}
 function closePanel(){document.querySelector('#panel').style.display='none'}
@@ -175,20 +217,22 @@ let previousFrame=0;const cameraRay=new THREE.Raycaster();let cameraPositionSmoo
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previousFrame?((now-previousFrame)/1000):.016);previousFrame=now;updateTime(now);
  // Traffic is rare and mostly a daytime detail.
  const isNight=minutes/60%24>=20||minutes/60%24<6;cars.forEach((car,i)=>{car.visible=!isNight||i===0&&Math.floor(now/1000)%300<5;if(car.visible){car.position.z-=(i===0?9.5:12.5)*dt;if(car.position.z<-115)car.position.z=8;}});
- clouds.forEach((c,i)=>{c.position.x+=.55*dt*(i%2?1:-1);if(c.position.x>125)c.position.x=-125;if(c.position.x<-125)c.position.x=125;});
+ clouds.forEach((c,i)=>{c.position.x+=.55*dt*(i%2?1:-1);if(c.position.x>165)c.position.x=-165;if(c.position.x<-165)c.position.x=165;});
  const shadowDist=player.position.distanceTo(shadow.position);shadow.visible=!shadowVanished&&shadowDist<50;
  if(shadow.visible&&shadowDist<8){shadow.visible=false;shadowVanished=true;if(!shadowSeen){shadowSeen=true;investigationNotes.push({title:'Una presencia en la ventana',stamp:clockEl.textContent,desc:'Vi una figura observándome desde una ventana. Cuando me acerqué, desapareció. Sentí que no debía mirarla, pero al final lo hice.'});showToast('La figura desapareció.');}}
  if(shadow.visible){const toShadow=shadow.position.clone().sub(player.position).normalize();const look=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));if(toShadow.dot(look)>.94&&shadowDist<50&&!shadowSeen){showToast('NO LO VEAS');shadowSeen=true;investigationNotes.push({title:'No debía mirarla',stamp:clockEl.textContent,desc:'Sentí como que no lo debí ver, pero al final lo vi. La figura estaba observándome desde lejos.'});}}
  
  if(now-lastBatteryTick>1000){if(lightOn&&lightBattery>0)lightBattery=Math.max(0,lightBattery-.035);if(recording&&cameraBattery>0){cameraBattery=Math.max(0,cameraBattery-.11);recordSeconds++;}lastBatteryTick=now;document.querySelector('#camBattery').textContent='BAT '+Math.ceil(cameraBattery)+'%';document.querySelector('#recTime').textContent=String(Math.floor(recordSeconds/60)).padStart(2,'0')+':'+String(recordSeconds%60).padStart(2,'0');if(cameraBattery<=0&&recording){recording=false;recordBtn.textContent='REC: OFF';document.querySelector('#recLabel').textContent='● STANDBY';showToast('Batería de la cámara agotada.');}if(lightBattery<=0&&lightOn){lightOn=false;document.querySelector('#light').textContent='LUZ: SIN BATERÍA';showToast('La batería de la linterna se agotó.');}}
 
+ if(now-lastSanityTick>1000){const nightNow=(minutes/60)%24>=20||(minutes/60)%24<6;const nearPresence=player.position.distanceTo(shadow.position)<13&&!shadowVanished;setSanity(sanity+(nearPresence?-.85:nightNow?-.22:.08));lastSanityTick=now;if(sanity<25&&Math.floor(now/5000)!==Math.floor((now-1000)/5000))showToast('Te cuesta distinguir lo que es real…');}
  let forward=-(moveY||0),side=moveX||0;
  if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;
  const speed=(keys.shift?7:4.2)*.016;
  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  const nextPos=player.position.clone().addScaledVector(fwd,forward*speed).addScaledVector(right,side*speed);
  if(!blocked(nextPos.x,nextPos.z)){player.position.copy(nextPos);}else{const xOnly=player.position.clone().addScaledVector(right,side*speed);const zOnly=player.position.clone().addScaledVector(fwd,forward*speed);if(!blocked(xOnly.x,xOnly.z))player.position.copy(xOnly);else if(!blocked(zOnly.x,zOnly.z))player.position.copy(zOnly);}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-35,35);player.position.z=THREE.MathUtils.clamp(player.position.z,-110,12);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-48,48);player.position.z=THREE.MathUtils.clamp(player.position.z,-178,12);
+ if(player.position.distanceTo(new THREE.Vector3(12,0,-100))<5&&!window.trailHintShown){window.trailHintShown=true;showToast('Un sendero se adentra en el bosque…');}
  if(Math.abs(forward)+Math.abs(side)>.05)player.rotation.y=yaw;
  const target=new THREE.Vector3(player.position.x,firstPerson?1.72:1.35,player.position.z);
  if(firstPerson){cameraPositionSmooth=null;camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}
