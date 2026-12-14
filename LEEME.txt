@@ -1,36 +1,32 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.2
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.3
 
-Esta versión es una reconstrucción actualizada del prototipo descrito en la conversación.
-Incluye:
-- Movimiento con joystick táctil corregido (derecha = derecha, izquierda = izquierda).
-- Cámara táctil: desliza en la zona del mundo para mirar.
-- Botón VISTA para alternar primera y tercera persona.
-- Pellizcar con dos dedos para acercar/alejar la cámara en tercera persona.
-- Linterna con haz más visible.
-- Ciclo día/noche, sombra entre los árboles, diario y pausa.
-- Tres objetos investigables colocados en el camino.
+NOVEDADES:
+- Cámara en tercera persona con órbita vertical y horizontal más amplia.
+- Inventario con cámara digital, linterna y diario.
+- Cámara con interfaz REC, estática visual y batería que se descarga al grabar.
+- Linterna con batería que se descarga al estar encendida.
+- Las anomalías pueden distinguirse al activar la cámara.
+- Las pistas investigadas quedan guardadas en DIARIO PERSONAL > INVESTIGACIONES.
+- Colisiones básicas en las tres casas para evitar atravesarlas.
+- Conserva joystick, vista en primera/tercera persona, diario, pausa, ciclo día/noche y objetos investigables.
 
-PUBLICAR EN GITHUB
-1. Abre tu repositorio.
-2. Sube este index.html a la raíz y acepta reemplazar el archivo anterior.
-3. Mantén GitHub Pages configurado en main / (root).
-4. Espera la publicación y recarga la página del juego.
+ACTUALIZAR EN GITHUB:
+1. Descomprime el ZIP.
+2. En tu repositorio, sube el nuevo index.html y acepta reemplazar el anterior.
+3. Pulsa Commit changes.
+4. Espera a que GitHub Pages actualice y recarga el juego.
 
-CONTROLES
-Móvil:
+CONTROLES MÓVIL:
 - Joystick inferior izquierdo: moverse.
-- Deslizar por el área del mundo: girar cámara.
+- Deslizar en el área del mundo: mirar alrededor.
 - VISTA: cambiar primera/tercera persona.
-- Pellizcar con dos dedos: zoom en tercera persona.
-- INVESTIGAR, LUZ y DIARIO: botones de acción.
+- Pellizcar: acercar/alejar en tercera persona.
+- INVENTARIO: ver equipo.
+- CÁMARA: abrir visor.
+- REC: iniciar/detener grabación.
+- INVESTIGAR: examinar pistas cercanas.
+- LUZ: linterna.
+- DIARIO: pensamientos e investigaciones.
 
-PC:
-- WASD o flechas: moverse.
-- Ratón: mirar.
-- V: cambiar vista.
-- E: investigar.
-- F: linterna.
-- Shift: correr.
-
-Requiere internet para cargar Three.js desde jsDelivr y un navegador compatible con WebGL y módulos ES.
-Es un prototipo temprano, no el juego completo.
+NOTA:
+Es un prototipo temprano. La grabación es simulada: no crea archivos de vídeo reales. La batería es un sistema de juego sencillo. Las colisiones actuales cubren las casas principales; todavía no son físicas completas para todo el mundo.

@@ -23,7 +23,7 @@ button{border:1px solid #647078;background:rgba(7,15,19,.88);color:#f4f6f5;borde
 #panel h2{margin-top:0;letter-spacing:2px;font-size:20px}
 #panel p{line-height:1.55;color:#d5ddda}
 #panel button{margin-top:12px}
-#reticle{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid #e5eee9;border-radius:50%;transform:translate(-50%,-50%);opacity:.75;pointer-events:none}
+#camHud:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(210,230,230,.08) 4px,transparent 5px);animation:noise .18s steps(2) infinite}@keyframes noise{0%{opacity:.25}50%{opacity:.55}100%{opacity:.3}}\n#reticle{position:fixed;left:50%;top:50%;width:8px;height:8px;border:1px solid #e5eee9;border-radius:50%;transform:translate(-50%,-50%);opacity:.75;pointer-events:none}
 @media(min-width:800px){#stick{width:140px;height:140px}#actions button{width:130px}}
 </style>
 </head>
@@ -31,13 +31,13 @@ button{border:1px solid #647078;background:rgba(7,15,19,.88);color:#f4f6f5;borde
 <div id="game"></div>
 <div id="top">
  <div id="brand">MR STRIKE: THE SIGNAL / PROTOTIPO 0.2<div id="clock">DÍA 1 · 11:15 AM · BRIGHT FALLS</div></div>
- <button id="view">VISTA: 3.ª</button><button id="journalTop">DIARIO</button><button id="pause">PAUSA</button>
+ <button id="view">VISTA: 3.ª</button><button id="inventory">INVENTARIO</button><button id="journalTop">DIARIO</button><button id="pause">PAUSA</button>
 </div>
 <div id="reticle"></div>
 <div id="hint">Joystick para moverte · desliza la parte derecha para mirar · VISTA cambia la perspectiva</div>
 <div id="stick"><div id="knob"></div></div>
-<div id="actions"><button id="investigate">INVESTIGAR</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
-<div id="toast"></div>
+<div id="actions"><button id="investigate">INVESTIGAR</button><button id="cameraItem">CÁMARA</button><button id="record" style="display:none">REC: OFF</button><button id="light">LUZ: OFF</button><button id="journal">DIARIO</button></div>
+<div id="toast"></div><div id="camHud" style="display:none;position:fixed;inset:8% 5% 13%;border:1px solid #b7c4c2;background:rgba(5,10,13,.13);pointer-events:none;padding:14px;color:#f4f5ef;text-shadow:0 1px 5px #000;font:12px monospace;letter-spacing:2px"><div style="display:flex;justify-content:space-between"><b>● REC</b><b id="camBattery">BAT 100%</b></div><div style="position:absolute;left:0;right:0;top:50%;text-align:center;font-size:10px;opacity:.55">CAMERA DIGITAL · MODO NOCTURNO</div><div style="position:absolute;bottom:12px;left:14px">SP · 00:00:00</div></div>
 <div id="panel"><h2 id="panelTitle">DIARIO PERSONAL</h2><div id="panelBody"></div><button id="closePanel">CERRAR</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -69,6 +69,11 @@ function house(x,z){
  const roof=new THREE.Mesh(new THREE.ConeGeometry(5.2,2.4,4),mat(0x393a3b));roof.rotation.y=Math.PI/4;roof.position.set(x,5.1,z);scene.add(roof);
 }
 house(-14,-9);house(15,-22);house(-18,-42);
+const solidAreas=[{x:-14,z:-9,w:7.8,d:6.8},{x:15,z:-22,w:7.8,d:6.8},{x:-18,z:-42,w:7.8,d:6.8}];
+function blocked(x,z){
+  for(const a of solidAreas) if(Math.abs(x-a.x)<a.w/2+.48 && Math.abs(z-a.z)<a.d/2+.48) return true;
+  return false;
+}
 
 const player=new THREE.Group();scene.add(player);
 const torso=new THREE.Mesh(new THREE.BoxGeometry(.85,1.25,.48),mat(0x18252a));torso.position.y=1.25;player.add(torso);
@@ -99,19 +104,26 @@ const shHead=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),dark);shHead.posit
 let yaw=0,pitch=-.12,zoom=6.5,firstPerson=false,lightOn=false;
 const clockEl=document.querySelector('#clock');
 let minutes=11*60+15, lastMinute=performance.now();
-function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA 1 · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x101b22:0x9baeb1);scene.fog.color.set(night?0x101b22:0x9baeb1);hemi.intensity=night?.24:1.05;sun.intensity=night?.04:1.1;flashlight.intensity=lightOn?3.2:0;lampGlow.intensity=lightOn?.18:0;shadow.visible=night; if(night&&minutes%60===20) showToast('Has oído algo entre los árboles…');}
+function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA 1 · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x101b22:0x9baeb1);scene.fog.color.set(night?0x101b22:0x9baeb1);hemi.intensity=night?.24:1.05;sun.intensity=night?.04:1.1;flashlight.intensity=lightOn&&lightBattery>0?4.4:0;lampGlow.intensity=lightOn&&lightBattery>0?.18:0;shadow.visible=night||cameraOpen; if(night&&minutes%60===20) showToast('Has oído algo entre los árboles…');}
 function showToast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.style.display='none',3500)}
 function openPanel(title,body){document.querySelector('#panelTitle').textContent=title;document.querySelector('#panelBody').innerHTML=body;document.querySelector('#panel').style.display='block';}
 function closePanel(){document.querySelector('#panel').style.display='none'}
 document.querySelector('#closePanel').onclick=closePanel;
 const journalText='Día 1 · 11:15 AM<br><br>Llegué a Bright Falls para empezar de nuevo. La ciudad parece tranquila. Espero que este lugar sea justo lo que necesito.';
-function journal(){openPanel('DIARIO PERSONAL',`<p>${journalText}</p><p id="entries">Todavía no tengo más anotaciones.</p>`)}
+function journal(){const notes=investigationNotes.length?investigationNotes.map(n=>`<p><b>${n.title}</b><br><small>${n.stamp}</small><br>${n.desc}</p>`).join(''):'<p>Todavía no hay investigaciones registradas.</p>';openPanel('DIARIO PERSONAL',`<p>${journalText}</p><hr><h3>INVESTIGACIONES</h3>${notes}`)}
 document.querySelector('#journal').onclick=journal;document.querySelector('#journalTop').onclick=journal;
 document.querySelector('#pause').onclick=()=>openPanel('PAUSA','<p>La pausa está abierta. El prototipo 0.2 conserva el diario y los controles.</p>');
+document.querySelector('#inventory').onclick=()=>openPanel('INVENTARIO','<p><b>Objetos</b></p><p>📷 Cámara digital — permite observar anomalías y grabar.</p><p>🔦 Linterna — batería: <span id="invLight">100%</span>.</p><p>📓 Diario personal — registra pensamientos e investigaciones.</p>');
+let cameraOpen=false,recording=false,cameraBattery=100,lightBattery=100,recordSeconds=0,lastBatteryTick=performance.now();
+const camHud=document.querySelector('#camHud'),recordBtn=document.querySelector('#record');
+document.querySelector('#cameraItem').onclick=()=>{cameraOpen=!cameraOpen;camHud.style.display=cameraOpen?'block':'none';recordBtn.style.display=cameraOpen?'block':'none';document.querySelector('#cameraItem').textContent=cameraOpen?'GUARDAR CÁMARA':'CÁMARA';if(cameraOpen)showToast('Cámara activada. Busca señales que no se ven a simple vista.');else{recording=false;recordBtn.textContent='REC: OFF';}};
+recordBtn.onclick=()=>{if(!cameraOpen)return;if(cameraBattery<=0){showToast('La batería de la cámara está agotada.');return;}recording=!recording;recordBtn.textContent=recording?'REC: ●':'REC: OFF';showToast(recording?'Grabación iniciada.':'Grabación detenida.');};
+
 document.querySelector('#view').onclick=()=>{firstPerson=!firstPerson;document.querySelector('#view').textContent=firstPerson?'VISTA: 1.ª':'VISTA: 3.ª';showToast(firstPerson?'Primera persona':'Tercera persona');};
 document.querySelector('#light').onclick=()=>{lightOn=!lightOn;document.querySelector('#light').textContent=lightOn?'LUZ: ON':'LUZ: OFF';};
 document.querySelector('#investigate').onclick=investigate;
-function investigate(){let best=null,dist=3.4;for(const c of clues){if(c.found)continue;let d=player.position.distanceTo(c.obj.position);if(d<dist){dist=d;best=c;}}if(best){best.found=true;openPanel(best.title,`<p>${best.desc}</p><p><i>La información se ha añadido a tu investigación.</i></p>`);document.querySelector('#entries').textContent='';}else{showToast('No hay nada que investigar cerca. Acércate a un objeto.');}}
+const investigationNotes=[];
+function investigate(){let best=null,dist=3.4;for(const c of clues){if(c.found)continue;let d=player.position.distanceTo(c.obj.position);if(d<dist){dist=d;best=c;}}if(best){best.found=true;const stamp=clockEl.textContent;investigationNotes.push({title:best.title,desc:best.desc,stamp});openPanel(best.title,`<p>${best.desc}</p><p><i>Se ha guardado en el apartado INVESTIGACIONES del diario.</i></p>`);}else{showToast('No hay nada que investigar cerca. Acércate a un objeto.');}}
 let moveX=0,moveY=0,stickActive=false,stickId=null;
 const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');
 function setStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34;let len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}knob.style.left=`calc(50% + ${dx}px)`;knob.style.top=`calc(50% + ${dy}px)`;moveX=dx/max;moveY=dy/max;}
@@ -130,16 +142,19 @@ renderer.domElement.addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom
 let keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')document.querySelector('#view').click();if(e.key.toLowerCase()==='e')investigate();if(e.key.toLowerCase()==='f')document.querySelector('#light').click();if(e.key==='Escape')closePanel();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function animate(now){requestAnimationFrame(animate);updateTime(now);
+ if(now-lastBatteryTick>1000){if(lightOn&&lightBattery>0)lightBattery=Math.max(0,lightBattery-.08);if(recording&&cameraBattery>0){cameraBattery=Math.max(0,cameraBattery-.22);recordSeconds++;}lastBatteryTick=now;document.querySelector('#camBattery').textContent='BAT '+Math.ceil(cameraBattery)+'%';if(cameraBattery<=0&&recording){recording=false;recordBtn.textContent='REC: OFF';showToast('Batería de la cámara agotada.');}if(lightBattery<=0&&lightOn){lightOn=false;document.querySelector('#light').textContent='LUZ: SIN BATERÍA';showToast('La batería de la linterna se agotó.');}}
+
  let forward=-(moveY||0),side=moveX||0;
  if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;
  const speed=(keys.shift?7:4.2)*.016;
  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- player.position.addScaledVector(fwd,forward*speed);player.position.addScaledVector(right,side*speed);
+ const nextPos=player.position.clone().addScaledVector(fwd,forward*speed).addScaledVector(right,side*speed);
+ if(!blocked(nextPos.x,nextPos.z)){player.position.copy(nextPos);}else{const xOnly=player.position.clone().addScaledVector(right,side*speed);const zOnly=player.position.clone().addScaledVector(fwd,forward*speed);if(!blocked(xOnly.x,xOnly.z))player.position.copy(xOnly);else if(!blocked(zOnly.x,zOnly.z))player.position.copy(zOnly);}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-35,35);player.position.z=THREE.MathUtils.clamp(player.position.z,-110,12);
  if(Math.abs(forward)+Math.abs(side)>.05)player.rotation.y=yaw;
  const target=new THREE.Vector3(player.position.x,firstPerson?1.72:1.35,player.position.z);
  if(firstPerson){camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}
- else{const offset=new THREE.Vector3(Math.sin(yaw)*zoom,2.3+pitch*2,Math.cos(yaw)*zoom);camera.position.copy(target).add(offset);camera.lookAt(target.x, target.y+pitch*2, target.z);}
+ else{const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*zoom, 1.1+Math.sin(pitch)*zoom, Math.cos(yaw)*Math.cos(pitch)*zoom);camera.position.copy(target).add(offset);camera.lookAt(target.x,target.y+0.45,target.z);}
  flashlight.position.set(0,1.75,0);
  const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  flashlight.target.position.copy(dir.multiplyScalar(9));lampGlow.position.set(0,1.7,0);
