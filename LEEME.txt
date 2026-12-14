@@ -1,0 +1,23 @@
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.1
+
+CONTENIDO
+- index.html: prototipo 3D para navegador.
+- Perspectiva en tercera persona.
+- Movimiento con WASD y joystick táctil.
+- Cámara de seguimiento.
+- Linterna.
+- Ciclo básico de día/noche.
+- Diario inicial.
+- Interacción de prueba y primera anomalía nocturna.
+
+CÓMO PROBARLO
+1. Extrae el ZIP.
+2. Abre index.html en un navegador compatible con WebGL y módulos ES.
+3. Se requiere conexión a Internet para cargar Three.js desde jsDelivr.
+4. En Android, sirve el archivo desde un alojamiento web estático (por ejemplo, GitHub Pages) si el navegador bloquea módulos abiertos directamente desde archivos locales.
+
+NOTAS
+- Es un prototipo temprano: no es todavía el mundo abierto completo.
+- El multijugador está aplazado, tal como se decidió.
+- Modelos, animaciones, diálogos completos, NPC, inventario avanzado, guardado y mapa definitivo se añadirán en siguientes versiones.
+- La anomalía y los edificios son primitivas temporales para validar cámara, movimiento y ambiente.

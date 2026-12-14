@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MR STRIKE: THE SIGNAL — Prototipo 0.1</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d11;font-family:Arial,Helvetica,sans-serif}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#e9eee9;text-shadow:0 2px 5px #000}
+#brand{position:absolute;top:14px;left:15px;font-size:12px;letter-spacing:2px;opacity:.85}
+#day{position:absolute;top:36px;left:15px;font-size:13px;color:#d7dfd9}
+#hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #ffffff44;background:#071014aa;border-radius:6px;font-size:12px;text-align:center;max-width:90vw}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ffffff99;border-radius:50%;transform:translate(-50%,-50%);opacity:.65}
+#actions{position:absolute;right:14px;top:14px;display:flex;gap:8px;pointer-events:auto}
+button{background:#111b20dd;color:#edf3ee;border:1px solid #9aa9a055;border-radius:7px;padding:10px 12px;font-size:12px}
+button:active{background:#33434a}
+#panel{position:fixed;display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:78vh;overflow:auto;background:#10191ded;color:#e8eee9;border:1px solid #a6b4aa66;border-radius:10px;padding:18px;box-shadow:0 15px 60px #000b;z-index:5}
+#panel h2{margin:0 0 10px;font-size:19px;letter-spacing:1px}
+#panel p{line-height:1.5;color:#d0d8d1;font-size:14px}
+#panel .close{float:right}
+#mobile{position:fixed;bottom:22px;left:18px;display:none;pointer-events:auto}
+#stick{width:112px;height:112px;border-radius:50%;border:1px solid #ffffff55;background:#101a2088;position:relative;touch-action:none}
+#nub{width:42px;height:42px;border-radius:50%;background:#dce5dd88;position:absolute;left:35px;top:35px}
+#mobileBtns{position:fixed;right:18px;bottom:25px;display:none;gap:9px;flex-direction:column;pointer-events:auto}
+#mobileBtns button{width:62px;height:48px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#081114dd;border:1px solid #a8b9aa55;border-radius:6px;padding:10px 14px;color:#eef4ee;display:none;z-index:4;font-size:13px;text-align:center}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#0008 100%)}
+@media(max-width:800px),(pointer:coarse){#mobile,#mobileBtns{display:flex}#hint{bottom:150px;font-size:11px}#actions{top:10px;right:8px}button{padding:9px;font-size:11px}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="brand">MR STRIKE: THE SIGNAL <span style="opacity:.55">/ PROTOTIPO 0.1</span></div>
+  <div id="day">DÍA 1 · 10:24 AM · BRIGHT FALLS</div>
+  <div id="actions">
+    <button id="journalBtn">DIARIO</button>
+    <button id="lightBtn">LINTERNA: OFF</button>
+    <button id="pauseBtn">PAUSA</button>
+  </div>
+  <div id="cross"></div>
+  <div id="hint">WASD para moverte · ratón para mirar · E para investigar</div>
+</div>
+<div id="panel">
+  <button class="close" id="closePanel">CERRAR</button>
+  <h2 id="panelTitle">DIARIO PERSONAL</h2>
+  <div id="panelBody"></div>
+</div>
+<div id="toast"></div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div></div>
+<div id="mobileBtns">
+  <button id="interactBtn">INVESTIGAR</button>
+  <button id="lightMobile">LUZ</button>
+  <button id="journalMobile">DIARIO</button>
+</div>
+<div id="vignette"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9aaeb2);
+scene.fog = new THREE.Fog(0x9aaeb2, 28, 115);
+const camera = new THREE.PerspectiveCamera(66, innerWidth/innerHeight, .1, 220);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xc8dce0,0x38433b,1.45); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe6c3,2.0); sun.position.set(-25,38,18); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const groundMat=mat(0x455344), roadMat=mat(0x343b3b), wallMat=mat(0x8a8273), roofMat=mat(0x39464a), woodMat=mat(0x51453a), glassMat=new THREE.MeshStandardMaterial({color:0x33484c,roughness:.25,metalness:.1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+function box(x,y,z,sx,sy,sz,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;scene.add(m);return m;}
+function tree(x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.34*s,3*s,7),woodMat);trunk.position.set(x,1.5*s,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry((1.45-i*.22)*s,2.5*s,7),mat(i===0?0x263b32:0x30483b));c.position.set(x,(3.1+i*.85)*s,z);c.castShadow=true;scene.add(c);}}
+function house(x,z,color=0x8a8273){const body=box(x,2,z,8,4,7,mat(color));const roof= new THREE.Mesh(new THREE.ConeGeometry(6.2,3,4),roofMat);roof.position.set(x,5.1,z);roof.rotation.y=Math.PI/4;roof.castShadow=true;scene.add(roof);box(x,1.15,z+3.56,1.3,2.3,.12,woodMat);box(x-2,2.4,z+3.57,1.25,1.1,.12,glassMat);box(x+2,2.4,z+3.57,1.25,1.1,.12,glassMat);return {x,z};}
+// Main street and sidewalks
+box(0,.035,0,15,.07,190,roadMat,false);
+for(let x of [-9,9]) box(x,.08,0,3,.16,190,mat(0x77766b),false);
+for(let z=-85;z<90;z+=12){box(0,.075,z,0.16,.02,5,mat(0xb3ad91),false);}
+house(-18,-12,0x827f73); house(19,-28,0x777f78); house(-20,23,0x8b786b); house(20,42,0x777b80);
+for(let i=0;i<40;i++){let z=-95+i*5; tree(-29-(i%3)*4,z,.8+(i%4)*.12); tree(30+(i%4)*3,z,.9+(i%3)*.1);}
+for(let i=0;i<18;i++){tree(-65+Math.random()*130,-100+Math.random()*200,.8+Math.random()*.5);}
+// street lamps
+for(let z=-60;z<70;z+=30){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,5,8),mat(0x303638));pole.position.set(7,2.5,z);scene.add(pole);box(7,5,z,.8,.18,.35,mat(0xb2aa83));const lamp=new THREE.PointLight(0xffd9a0,.35,13);lamp.position.set(7,4.8,z);scene.add(lamp);}
+// distant forest ridge
+for(let i=0;i<55;i++){let x=-105+i*4;tree(x,-108,.9+Math.random()*.5);tree(x,108,.9+Math.random()*.5);}
+// player: simple placeholder third-person character
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x29383a));body.position.y=1.25;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xb5a18c));head.position.y=2.05;head.castShadow=true;player.add(head);
+const backpack=new THREE.Mesh(new THREE.BoxGeometry(.62,.7,.25),mat(0x343b32));backpack.position.set(0,1.3,-.42);player.add(backpack);
+const flashlight=new THREE.SpotLight(0xffe7bd,0,26,Math.PI/7,.45,1.3);flashlight.position.set(0,1.8,.25);flashlight.target.position.set(0,1.2,8);player.add(flashlight,flashlight.target);
+
+const journal=[
+ {day:1,time:"10:24 AM",text:"Llegué a Bright Falls para empezar de nuevo. La ciudad parece tranquila. Espero que este lugar sea justo lo que necesito."}
+];
+let yaw=0,pitch=-.12,keys={},isNight=false,flashOn=false,nearThing=null,paused=false,day=1,clock=10.4;
+const clockEl=document.querySelector('#day'),hint=document.querySelector('#hint'),panel=document.querySelector('#panel'),toast=document.querySelector('#toast');
+const cameraOffset=new THREE.Vector3(0,4.1,-7.7);
+function showToast(t){toast.textContent=t;toast.style.display='block';clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.style.display='none',2200);}
+function openPanel(title,html){panel.querySelector('#panelTitle').textContent=title;panel.querySelector('#panelBody').innerHTML=html;panel.style.display='block';paused=true;}
+function closePanel(){panel.style.display='none';paused=false;}
+document.querySelector('#closePanel').onclick=closePanel;
+function journalView(){openPanel('DIARIO PERSONAL',journal.map(e=>`<p><b>DÍA ${e.day} · ${e.time}</b><br>${e.text}</p>`).join('<hr>'));}
+document.querySelector('#journalBtn').onclick=journalView;document.querySelector('#journalMobile').onclick=journalView;
+function toggleLight(){flashOn=!flashOn;flashlight.intensity=flashOn?3.2:0;document.querySelector('#lightBtn').textContent='LINTERNA: '+(flashOn?'ON':'OFF');}
+document.querySelector('#lightBtn').onclick=toggleLight;document.querySelector('#lightMobile').onclick=toggleLight;
+document.querySelector('#pauseBtn').onclick=()=>openPanel('PAUSA','<p>La pausa detiene temporalmente la simulación.</p><p><button onclick="location.reload()">REINICIAR PROTOTIPO</button></p>');
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.key==='Escape'){if(panel.style.display==='block')closePanel();else openPanel('PAUSA','<p>Juego pausado.</p>');}});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('click',()=>{if(innerWidth>800 && panel.style.display!=='block')renderer.domElement.requestPointerLock?.();});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.45,Math.min(.22,pitch-e.movementY*.0018));}});
+function interact(){
+ if(nearThing==='sign'){showToast('BRIGHT FALLS · Población: 2,418');journal.push({day,time:formatTime(),text:'El letrero de entrada confirma el nombre del pueblo: Bright Falls.'});}
+ else if(nearThing==='house'){showToast('La puerta está cerrada. Quizá encuentre una llave más adelante.');}
+ else if(nearThing==='strange'){showToast('Por un instante, la figura pareció moverse.');journal.push({day,time:formatTime(),text:'Creí ver una figura entre los árboles. Cuando volví a mirar, ya no estaba.'});}
+ else showToast('No hay nada con lo que interactuar aquí.');
+}
+function formatTime(){let h=Math.floor(clock),m=Math.floor((clock-h)*60);return `${String(h%12||12).padStart(2,'0')}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
+const sign=box(0,1.4,-42,4,.3,.25,woodMat);sign.rotation.y=0;
+const signText=box(0,2.2,-42,.05,.05,.05,mat(0xe3dfc9),false);
+const anomaly=new THREE.Group();scene.add(anomaly);
+const shadowBody=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.2,4,7),new THREE.MeshBasicMaterial({color:0x050708}));shadowBody.position.y=1.4;anomaly.add(shadowBody);
+const shadowHead=new THREE.Mesh(new THREE.SphereGeometry(.31,8,8),new THREE.MeshBasicMaterial({color:0x020303}));shadowHead.position.y=2.35;anomaly.add(shadowHead);anomaly.position.set(-13,0,58);anomaly.visible=false;
+let anomalyShown=false;
+function updateNearest(){const p=player.position;let best=999;nearThing=null;const candidates=[['sign',new THREE.Vector3(0,0,-42),5],['house',new THREE.Vector3(-18,0,-12),7],['strange',new THREE.Vector3(-13,0,58),9]];for(const [name,pos,r] of candidates){let d=p.distanceTo(pos);if(d<r&&d<best){best=d;nearThing=name;}}hint.textContent=nearThing?'Pulsa E / INVESTIGAR para interactuar':'WASD para moverte · ratón para mirar · E para investigar';}
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let stickX=0,stickY=0,stickId=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
+function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),scale=Math.min(1,47/(len||1));stickX=dx*scale/47;stickY=dy*scale/47;nub.style.left=(35+stickX*35)+'px';nub.style.top=(35+stickY*35)+'px';}
+function resetStick(e){if(e.pointerId===stickId){stickId=null;stickX=stickY=0;nub.style.left='35px';nub.style.top='35px';}}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+document.querySelector('#interactBtn').onclick=interact;
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;
+ if(!paused){
+  const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-stickY;
+  const r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stickX;
+  const move=new THREE.Vector3(Math.sin(yaw)*f+Math.cos(yaw)*r,0,Math.cos(yaw)*f-Math.sin(yaw)*r);
+  if(move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,dt*5.0);player.rotation.y=Math.atan2(move.x,move.z);}
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-25,25);player.position.z=THREE.MathUtils.clamp(player.position.z,-95,95);
+  clock+=dt*.075;if(clock>=24){clock=0;day++;}
+  isNight=clock>=19||clock<6;
+  const night=isNight?1:0;scene.background.set(isNight?0x101a25:0x9aaeb2);scene.fog.color.set(isNight?0x101a25:0x9aaeb2);hemi.intensity=isNight?.32:1.45;sun.intensity=isNight?.08:2.0;
+  clockEl.textContent=`DÍA ${day} · ${formatTime()} · BRIGHT FALLS`;
+  if(isNight && !anomalyShown && clock>20.1){anomaly.visible=true;anomalyShown=true;showToast('Has oído algo entre los árboles...');}
+  if(clock<6 && anomalyShown){anomaly.visible=false;anomalyShown=false;}
+  updateNearest();
+ }
+ const target=new THREE.Vector3(player.position.x,1.45,player.position.z);
+ const desired=new THREE.Vector3(Math.sin(yaw)*cameraOffset.z+player.position.x, cameraOffset.y, Math.cos(yaw)*cameraOffset.z+player.position.z);
+ desired.y+=pitch*5;
+ camera.position.lerp(desired,.12);camera.lookAt(target);
+ flashlight.position.set(player.position.x,player.position.y+1.8,player.position.z);
+ flashlight.target.position.set(player.position.x+Math.sin(yaw)*8,1.2,player.position.z+Math.cos(yaw)*8);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+showToast('Bienvenido a Bright Falls. Día 1: comienza tu nueva vida.');
+</script>
+</body>
+</html>
