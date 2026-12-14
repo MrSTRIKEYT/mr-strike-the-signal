@@ -1,23 +1,36 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.1
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.2
 
-CONTENIDO
-- index.html: prototipo 3D para navegador.
-- Perspectiva en tercera persona.
-- Movimiento con WASD y joystick táctil.
-- Cámara de seguimiento.
-- Linterna.
-- Ciclo básico de día/noche.
-- Diario inicial.
-- Interacción de prueba y primera anomalía nocturna.
+Esta versión es una reconstrucción actualizada del prototipo descrito en la conversación.
+Incluye:
+- Movimiento con joystick táctil corregido (derecha = derecha, izquierda = izquierda).
+- Cámara táctil: desliza en la zona del mundo para mirar.
+- Botón VISTA para alternar primera y tercera persona.
+- Pellizcar con dos dedos para acercar/alejar la cámara en tercera persona.
+- Linterna con haz más visible.
+- Ciclo día/noche, sombra entre los árboles, diario y pausa.
+- Tres objetos investigables colocados en el camino.
 
-CÓMO PROBARLO
-1. Extrae el ZIP.
-2. Abre index.html en un navegador compatible con WebGL y módulos ES.
-3. Se requiere conexión a Internet para cargar Three.js desde jsDelivr.
-4. En Android, sirve el archivo desde un alojamiento web estático (por ejemplo, GitHub Pages) si el navegador bloquea módulos abiertos directamente desde archivos locales.
+PUBLICAR EN GITHUB
+1. Abre tu repositorio.
+2. Sube este index.html a la raíz y acepta reemplazar el archivo anterior.
+3. Mantén GitHub Pages configurado en main / (root).
+4. Espera la publicación y recarga la página del juego.
 
-NOTAS
-- Es un prototipo temprano: no es todavía el mundo abierto completo.
-- El multijugador está aplazado, tal como se decidió.
-- Modelos, animaciones, diálogos completos, NPC, inventario avanzado, guardado y mapa definitivo se añadirán en siguientes versiones.
-- La anomalía y los edificios son primitivas temporales para validar cámara, movimiento y ambiente.
+CONTROLES
+Móvil:
+- Joystick inferior izquierdo: moverse.
+- Deslizar por el área del mundo: girar cámara.
+- VISTA: cambiar primera/tercera persona.
+- Pellizcar con dos dedos: zoom en tercera persona.
+- INVESTIGAR, LUZ y DIARIO: botones de acción.
+
+PC:
+- WASD o flechas: moverse.
+- Ratón: mirar.
+- V: cambiar vista.
+- E: investigar.
+- F: linterna.
+- Shift: correr.
+
+Requiere internet para cargar Three.js desde jsDelivr y un navegador compatible con WebGL y módulos ES.
+Es un prototipo temprano, no el juego completo.
