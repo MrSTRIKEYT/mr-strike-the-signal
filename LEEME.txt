@@ -1,9 +1,5 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.5
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.6
 
-Actualización sobre el prototipo 0.4.
-- Cámara en tercera persona con detección de obstáculos contra árboles, paredes, techos y puertas.
-- Pellizco con dos dedos acerca la cámara hasta primera persona; al alejarla vuelve a tercera persona.
-- Vehículos con velocidad de circulación más natural.
+Cambios: cámara con altura mínima para evitar atravesar el suelo; nubes más extendidas, planas y distribuidas por el cielo, con movimiento suave. Se conservan los controles, el movimiento, la cámara y el inventario.
 
-Instalación: reemplaza index.html en la raíz del repositorio GitHub y pulsa Commit changes.
-Requiere conexión a internet para cargar Three.js desde jsDelivr.
+Reemplaza index.html en la raíz de GitHub y pulsa Commit changes. Requiere internet para cargar Three.js.

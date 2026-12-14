@@ -105,7 +105,7 @@ const lampGlow=new THREE.PointLight(0xddeaff,0,4);lampGlow.position.set(0,1.7,0)
 
 // Visible sun and soft clouds make the daytime sky readable.
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(2.2,16,12),new THREE.MeshBasicMaterial({color:0xffdf86}));sunDisc.position.set(-42,48,-105);scene.add(sunDisc);
-const clouds=[];for(let i=0;i<7;i++){const g=new THREE.Group();for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.3-j*.25,10,8),new THREE.MeshLambertMaterial({color:0xe4e8e6,transparent:true,opacity:.78}));puff.position.set(j*2.1,Math.sin(j)*.45,0);g.add(puff)}g.position.set(-35+i*13,34+(i%3)*4,-65-(i%2)*25);scene.add(g);clouds.push(g)}
+const clouds=[];for(let i=0;i<24;i++){const g=new THREE.Group();const cloudMat=new THREE.MeshLambertMaterial({color:0xe4e9e8,transparent:true,opacity:.66,depthWrite:false});const puffCount=4+(i%3);for(let j=0;j<puffCount;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),cloudMat);const spread=j-(puffCount-1)/2;puff.position.set(spread*1.45,Math.sin(j*1.7)*.18,(j%2)*.55);puff.scale.set(3.1+(j%2)*.55,.48+(j%3)*.08,1.35+(j%2)*.2);g.add(puff)}g.position.set(-105+(i%6)*42,38+(i%4)*3,-115+Math.floor(i/6)*48);g.rotation.y=(i%5)*.24;scene.add(g);clouds.push(g)}
 const clues=[];
 function clue(x,z,title,desc,color=0x9caa9c){
  const obj=new THREE.Group();obj.position.set(x,0,z);
@@ -175,7 +175,7 @@ let previousFrame=0;const cameraRay=new THREE.Raycaster();let cameraPositionSmoo
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previousFrame?((now-previousFrame)/1000):.016);previousFrame=now;updateTime(now);
  // Traffic is rare and mostly a daytime detail.
  const isNight=minutes/60%24>=20||minutes/60%24<6;cars.forEach((car,i)=>{car.visible=!isNight||i===0&&Math.floor(now/1000)%300<5;if(car.visible){car.position.z-=(i===0?9.5:12.5)*dt;if(car.position.z<-115)car.position.z=8;}});
- clouds.forEach((c,i)=>{c.position.x+=.0015*(i%2?1:-1);if(c.position.x>55)c.position.x=-55;if(c.position.x<-55)c.position.x=55;});
+ clouds.forEach((c,i)=>{c.position.x+=.55*dt*(i%2?1:-1);if(c.position.x>125)c.position.x=-125;if(c.position.x<-125)c.position.x=125;});
  const shadowDist=player.position.distanceTo(shadow.position);shadow.visible=!shadowVanished&&shadowDist<50;
  if(shadow.visible&&shadowDist<8){shadow.visible=false;shadowVanished=true;if(!shadowSeen){shadowSeen=true;investigationNotes.push({title:'Una presencia en la ventana',stamp:clockEl.textContent,desc:'Vi una figura observándome desde una ventana. Cuando me acerqué, desapareció. Sentí que no debía mirarla, pero al final lo hice.'});showToast('La figura desapareció.');}}
  if(shadow.visible){const toShadow=shadow.position.clone().sub(player.position).normalize();const look=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));if(toShadow.dot(look)>.94&&shadowDist<50&&!shadowSeen){showToast('NO LO VEAS');shadowSeen=true;investigationNotes.push({title:'No debía mirarla',stamp:clockEl.textContent,desc:'Sentí como que no lo debí ver, pero al final lo vi. La figura estaba observándome desde lejos.'});}}
@@ -192,7 +192,8 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previ
  if(Math.abs(forward)+Math.abs(side)>.05)player.rotation.y=yaw;
  const target=new THREE.Vector3(player.position.x,firstPerson?1.72:1.35,player.position.z);
  if(firstPerson){cameraPositionSmooth=null;camera.position.copy(target);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);}
- else{const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*zoom, 1.1+Math.sin(pitch)*zoom, Math.cos(yaw)*Math.cos(pitch)*zoom);const desired=target.clone().add(offset);const ray=desired.clone().sub(target);const wantedDistance=ray.length();ray.normalize();cameraRay.set(target,ray);cameraRay.far=wantedDistance;const hits=cameraRay.intersectObjects(cameraBlockers,true);let safeDistance=wantedDistance;if(hits.length)safeDistance=Math.max(.42,hits[0].distance-.38);const safePos=target.clone().addScaledVector(ray,safeDistance);if(!cameraPositionSmooth)cameraPositionSmooth=safePos.clone();cameraPositionSmooth.lerp(safePos,1-Math.exp(-dt*14));camera.position.copy(cameraPositionSmooth);camera.lookAt(target.x,target.y+.45,target.z);}
+ else{const offset=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*zoom, 1.1+Math.sin(pitch)*zoom, Math.cos(yaw)*Math.cos(pitch)*zoom);const desired=target.clone().add(offset);const ray=desired.clone().sub(target);const wantedDistance=ray.length();ray.normalize();cameraRay.set(target,ray);cameraRay.far=wantedDistance;const hits=cameraRay.intersectObjects(cameraBlockers,true);let safeDistance=wantedDistance;if(hits.length)safeDistance=Math.max(.42,hits[0].distance-.38);const safePos=target.clone().addScaledVector(ray,safeDistance);safePos.y=Math.max(.38,safePos.y);if(!cameraPositionSmooth)cameraPositionSmooth=safePos.clone();cameraPositionSmooth.lerp(safePos,1-Math.exp(-dt*14));cameraPositionSmooth.y=Math.max(.38,cameraPositionSmooth.y);camera.position.copy(cameraPositionSmooth);camera.lookAt(target.x,target.y+.45,target.z);}
+ camera.position.y=Math.max(.32,camera.position.y);
  flashlight.position.set(0,1.75,0);
  const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  flashlight.target.position.copy(dir.multiplyScalar(9));lampGlow.position.set(0,1.7,0);
