@@ -1,32 +1,26 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.3
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.4
 
-NOVEDADES:
-- Cámara en tercera persona con órbita vertical y horizontal más amplia.
-- Inventario con cámara digital, linterna y diario.
-- Cámara con interfaz REC, estática visual y batería que se descarga al grabar.
-- Linterna con batería que se descarga al estar encendida.
-- Las anomalías pueden distinguirse al activar la cámara.
-- Las pistas investigadas quedan guardadas en DIARIO PERSONAL > INVESTIGACIONES.
-- Colisiones básicas en las tres casas para evitar atravesarlas.
-- Conserva joystick, vista en primera/tercera persona, diario, pausa, ciclo día/noche y objetos investigables.
+CAMBIOS PRINCIPALES
+- Nombre y número de versión corregidos a 0.4.
+- Se mantienen joystick, movimiento, cámara orbital, zoom, primera/tercera persona, diario, inventario, pausa e investigación.
+- Se elimina el mensaje permanente de ayuda.
+- Cámara en primera persona al abrir; botón para guardarla y volver a la perspectiva anterior.
+- Visor con líneas de estática, indicador REC, contador de grabación y modo de visión nocturna activable.
+- Consumo de batería más lento en cámara y linterna.
+- Casas más grandes con entradas abiertas, puertas visualmente entreabiertas y colisión en paredes.
+- Árboles con colisión y distribución más concentrada en el bosque; se despejan las parcelas de las casas.
+- Sol, nubes móviles, niebla ambiental, parada de autobús y tráfico escaso durante el día.
+- Presencia paranormal junto a una ventana, visible también de día, que deja una nota automática en el diario.
+- Cámara de tercera persona intenta evitar atravesar geometría y el suelo.
 
-ACTUALIZAR EN GITHUB:
+ACTUALIZAR EN GITHUB
 1. Descomprime el ZIP.
-2. En tu repositorio, sube el nuevo index.html y acepta reemplazar el anterior.
-3. Pulsa Commit changes.
-4. Espera a que GitHub Pages actualice y recarga el juego.
+2. Sube index.html a la raíz del repositorio y reemplaza el anterior.
+3. Pulsa Commit changes y recarga GitHub Pages.
 
-CONTROLES MÓVIL:
-- Joystick inferior izquierdo: moverse.
-- Deslizar en el área del mundo: mirar alrededor.
-- VISTA: cambiar primera/tercera persona.
-- Pellizcar: acercar/alejar en tercera persona.
-- INVENTARIO: ver equipo.
-- CÁMARA: abrir visor.
-- REC: iniciar/detener grabación.
-- INVESTIGAR: examinar pistas cercanas.
-- LUZ: linterna.
-- DIARIO: pensamientos e investigaciones.
-
-NOTA:
-Es un prototipo temprano. La grabación es simulada: no crea archivos de vídeo reales. La batería es un sistema de juego sencillo. Las colisiones actuales cubren las casas principales; todavía no son físicas completas para todo el mundo.
+NOTAS DEL PROTOTIPO
+- Las entradas de las casas están abiertas; las puertas no tienen animación todavía.
+- La visión nocturna es un filtro visual del visor; no es un sensor físico real.
+- La grabación y el contador son simulados; no guardan archivos de vídeo.
+- Las colisiones son aproximadas y se seguirán ajustando con tus pruebas.
+- Three.js se carga desde jsDelivr; el juego requiere internet, WebGL y módulos ES.
