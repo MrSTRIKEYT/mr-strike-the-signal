@@ -1,18 +1,19 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.8
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.9
 
-Actualización experimental basada en el prototipo 0.7.
+Actualización correctiva basada en el prototipo 0.8. Conserva el contenido y los sistemas anteriores.
 
-Novedades:
-- Interiores amueblados en las casas: camas, mesas y clósets.
-- Escondites utilizables cerca de camas y clósets.
-- Minijuego de sigilo: mantener pulsado para controlar la respiración o agacharse mientras pasa la sombra.
-- La sombra puede perseguir al jugador durante la noche.
-- Sistema narrativo de tres capturas: misericordia, duda y reinicio desde cero.
-- Más árboles en el bosque y pistas colocadas dentro de casas.
-- Vehículos variados (auto, deportivo, camioneta y camión), con velocidades distintas y menor tráfico nocturno.
-- Evento de helicóptero con probabilidad diaria aleatoria del 10 al 30%; anotación/logro secreto «Lo vi pasar».
-- Mensaje al intentar regresar por el límite inicial: «No puedo volver. No tengo a dónde ir».
+Correcciones:
+- Al ser atrapado, se cierra por completo la cámara y se restablece la vista en tercera persona.
+- Se liberan los controles táctiles y teclas al reaparecer para evitar quedarse inmóvil.
+- El jugador reaparece en distintos puntos seguros; el tercer fallo reinicia la historia.
+- La iluminación nocturna es más clara para distinguir el entorno sin subir el brillo del teléfono al máximo.
+- Ahora solo puedes dormir si estás junto a una cama.
+- Las puertas de las casas miran hacia la carretera principal.
+- El sendero hacia el hospital fue desviado para evitar atravesar la casa cercana.
+- El movimiento se calcula con el tiempo real entre fotogramas para ser más constante.
 
-Controles táctiles: joystick para moverse, arrastrar la pantalla para mirar, botones de acción y ESconDERSE al estar cerca de una cama o clóset. Durante el minijuego, mantén pulsado MANTENER hasta que la sombra pase.
+Se mantienen: escondites, minijuegos de sigilo, sombra perseguidora, diario e investigaciones, ciclo día/noche, árboles, vehículos, helicóptero y nubes.
 
-Nota: prototipo experimental. La segunda planta es una primera estructura visual; no todas las habitaciones tienen todavía navegación vertical completa. Requiere internet para cargar Three.js desde jsDelivr.
+Controles táctiles: joystick para moverse, arrastrar la pantalla para mirar y botones de acción. Para dormir, acércate a una cama y pulsa DORMIR. Para esconderte, acércate a una cama o clóset.
+
+Nota: el interior del hospital todavía es una estructura provisional. La segunda planta de algunas casas sigue siendo principalmente visual y no tiene navegación vertical completa. Prototipo experimental; requiere internet para cargar Three.js desde jsDelivr. Debe probarse en el teléfono después de subirlo a GitHub Pages.

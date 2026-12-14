@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MR STRIKE: THE SIGNAL — Prototipo 0.8</title>
+<title>MR STRIKE: THE SIGNAL — Prototipo 0.9</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d10;color:#eef2ef;font-family:Arial,sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
@@ -54,6 +54,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false; renderer.outputColorSpace=THREE.SRGBColorSpace; root.appendChild(renderer.domElement);
 
 const hemi=new THREE.HemisphereLight(0xc9d9df,0x4a5145,1.05); scene.add(hemi);
+const moonFill=new THREE.DirectionalLight(0x9bb8d0,.32); moonFill.position.set(18,28,-30); scene.add(moonFill);
 const sun=new THREE.DirectionalLight(0xffe7c2,1.1); sun.position.set(-25,40,18); scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,340),new THREE.MeshLambertMaterial({color:0x53634f})); ground.rotation.x=-Math.PI/2; ground.position.set(0,-.06,-55); scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(13,180),new THREE.MeshLambertMaterial({color:0x303638})); road.rotation.x=-Math.PI/2; road.position.set(0,.01,-48); scene.add(road);
@@ -62,7 +63,7 @@ for(const x of [-7.4,7.4]){const s=new THREE.Mesh(new THREE.PlaneGeometry(2,180)
 const stripeMat=new THREE.MeshBasicMaterial({color:0xe7dfad});
 for(let z=5;z>-130;z-=8){const m=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,3.4),stripeMat);m.position.set(0,.04,z);scene.add(m)}
 function mat(c){return new THREE.MeshLambertMaterial({color:c})}
-const treeSolids=[];const cameraBlockers=[];const hideSpots=[];
+const treeSolids=[];const cameraBlockers=[];const hideSpots=[];const bedSpots=[];
 function tree(x,z,scale=1,haunted=false){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2*scale,.28*scale,2.5*scale,7),mat(0x3e332b));trunk.position.set(x,1.2*scale,z);scene.add(trunk);cameraBlockers.push(trunk);
  for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.45-i*.25)*scale,2.5*scale,7),mat(haunted?0x182321:0x263b35));cone.position.set(x,(2.3+i*.72)*scale,z);scene.add(cone);cameraBlockers.push(cone)}
@@ -73,16 +74,19 @@ function addWall(x,y,z,w,h,d,color=0x77736b){const m=new THREE.Mesh(new THREE.Bo
 function house(x,z,variant=0){
  const w=12,h=5.8,d=11,wall=.42,door=2.0,front=z+d/2;
  const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),mat(0x625d55));floor.position.set(x,.03,z);scene.add(floor);
- // Back and side walls
- addWall(x,h/2,z-d/2,w,h,wall,0x77736b);addWall(x-w/2+wall/2,h/2,z,wall,h,d,0x77736b);addWall(x+w/2-wall/2,h/2,z,wall,h,d,0x77736b);
- // Front wall with a real doorway gap in the middle
- const sideW=(w-door)/2;addWall(x-(door/2+sideW/2),h/2,front,sideW,h,wall,0x77736b);addWall(x+(door/2+sideW/2),h/2,front,sideW,h,wall,0x77736b);
- const lintel=new THREE.Mesh(new THREE.BoxGeometry(door,.8,wall),mat(0x77736b));lintel.position.set(x,h-.4,front);scene.add(lintel);
+ // Back wall and road-facing side entrance. Houses on the left open rightward,
+ // houses on the right open leftward, so their doors face the main road.
+ addWall(x,h/2,z-d/2,w,h,wall,0x77736b);
+ const roadSide=x<0?1:-1,sideX=x+roadSide*(w/2-wall/2),segment=(d-door)/2;
+ addWall(sideX,h/2,z-(door/2+segment/2),wall,h,segment,0x77736b);
+ addWall(sideX,h/2,z+(door/2+segment/2),wall,h,segment,0x77736b);
+ addWall(x,h/2,z+d/2,w,h,wall,0x77736b);
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(wall,.8,door),mat(0x77736b));lintel.position.set(sideX,h-.4,z);scene.add(lintel);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(7.3,2.8,4),mat(variant%2?0x343a3b:0x393a3b));roof.rotation.y=Math.PI/4;roof.position.set(x,6.4,z);scene.add(roof);cameraBlockers.push(roof);
- const doorMesh=new THREE.Mesh(new THREE.BoxGeometry(1.85,3.8,.16),mat(0x443329));doorMesh.position.set(x+.82,1.95,front-.12);doorMesh.rotation.y=-Math.PI/2;scene.add(doorMesh);cameraBlockers.push(doorMesh);doorMesh.userData.isDoor=true;
- const winMat=new THREE.MeshBasicMaterial({color:0x26363a});for(const wx of [x-3.8,x+3.8]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,.08),winMat);win.position.set(wx,2.8,front+.02);scene.add(win);}
+ const doorMesh=new THREE.Mesh(new THREE.BoxGeometry(1.85,3.8,.16),mat(0x443329));doorMesh.position.set(sideX-roadSide*.12,1.95,z);doorMesh.rotation.y=Math.PI/2;scene.add(doorMesh);cameraBlockers.push(doorMesh);doorMesh.userData.isDoor=true;
+ const winMat=new THREE.MeshBasicMaterial({color:0x26363a});for(const wz of [z-3.8,z+3.8]){const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.15,1.25),winMat);win.position.set(sideX+roadSide*.03,2.8,wz);scene.add(win);}
  // Interior: bed, bedside table and a wardrobe that can be used as hiding places.
- const bed=new THREE.Group();const mattress=new THREE.Mesh(new THREE.BoxGeometry(2.5,.38,3.1),mat(0xb7b2a5));mattress.position.y=.72;bed.add(mattress);const frame=new THREE.Mesh(new THREE.BoxGeometry(2.65,.5,3.25),mat(0x493b32));frame.position.y=.38;bed.add(frame);const pillow=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.55),mat(0xd7d5ca));pillow.position.set(0,1,-1.08);bed.add(pillow);bed.position.set(x-2.35,0,z-1.0);scene.add(bed);
+ const bed=new THREE.Group();const mattress=new THREE.Mesh(new THREE.BoxGeometry(2.5,.38,3.1),mat(0xb7b2a5));mattress.position.y=.72;bed.add(mattress);const frame=new THREE.Mesh(new THREE.BoxGeometry(2.65,.5,3.25),mat(0x493b32));frame.position.y=.38;bed.add(frame);const pillow=new THREE.Mesh(new THREE.BoxGeometry(.9,.22,.55),mat(0xd7d5ca));pillow.position.set(0,1,-1.08);bed.add(pillow);bed.position.set(x-2.35,0,z-1.0);scene.add(bed);bedSpots.push({x:x-2.35,z:z-1.0});
  const wardrobe=new THREE.Mesh(new THREE.BoxGeometry(1.35,3.2,.9),mat(0x49382e));wardrobe.position.set(x+3.1,1.6,z-2.7);scene.add(wardrobe);
  const table=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.8),mat(0x59483a));table.position.set(x+2.1,.48,z+1.1);scene.add(table);
  hideSpots.push({x:x-2.35,z:z-1.0,type:'bed',label:'Debajo de la cama'}, {x:x+3.1,z:z-2.7,type:'closet',label:'Dentro del clóset'});
@@ -98,7 +102,7 @@ for(let i=0;i<100;i++){const side=i%2?1:-1;const z=-88-Math.floor(i/2)*1.9;const
 // A few roadside trees, kept clear of the road and house interiors.
 for(const [x,z] of [[-10,-16],[10,-32],[-10,-52],[10,-68],[-10,-86],[10,-104]])tree(x,z,.8);
 // Sendero de tierra que se interna en el bosque y conduce al hospital.
-const trailPoints=[[8,-78],[10,-94],[13,-110],[18,-126],[23,-142],[26,-155]];
+const trailPoints=[[8,-78],[23,-85],[26,-103],[29,-122],[28,-141],[26,-155]];
 const trailMat=mat(0x756b53);
 for(let i=0;i<trailPoints.length-1;i++){
  const [x1,z1]=trailPoints[i],[x2,z2]=trailPoints[i+1];const dx=x2-x1,dz=z2-z1;
@@ -177,10 +181,10 @@ const shHead=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),dark);shHead.posit
 let yaw=0,pitch=-.12,zoom=6.5,firstPerson=false,lightOn=false;
 const clockEl=document.querySelector('#clock');
 let minutes=11*60+15, lastMinute=performance.now();let sanity=100,lastSanityTick=performance.now();
-function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA ${Math.floor(minutes/1440)+1} · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x101b22:0x9baeb1);scene.fog.color.set(night?0x101b22:0x9baeb1);hemi.intensity=night?.24:1.05;sun.intensity=night?.04:1.1;sunDisc.visible=!night;for(const c of clouds)c.visible=!night;flashlight.intensity=lightOn&&lightBattery>0?5.2:0;lampGlow.intensity=lightOn&&lightBattery>0?.24:0;if(night&&minutes%60===20)showToast('Has oído algo entre los árboles…');}
+function updateTime(now){if(now-lastMinute>3500){minutes+=1;lastMinute=now;}let h=Math.floor(minutes/60)%24,m=minutes%60;let ap=h>=12?'PM':'AM';let hh=h%12||12;clockEl.textContent=`DÍA ${Math.floor(minutes/1440)+1} · ${hh}:${String(m).padStart(2,'0')} ${ap} · BRIGHT FALLS`;let night=h>=20||h<6;scene.background.set(night?0x26333c:0x9baeb1);scene.fog.color.set(night?0x26333c:0x9baeb1);hemi.intensity=night?.58:1.05;moonFill.intensity=night?.62:0;sun.intensity=night?.08:1.1;sunDisc.visible=!night;for(const c of clouds)c.visible=!night;flashlight.intensity=lightOn&&lightBattery>0?5.2:0;lampGlow.intensity=lightOn&&lightBattery>0?.24:0;if(night&&minutes%60===20)showToast('Has oído algo entre los árboles…');}
 function setSanity(v){sanity=THREE.MathUtils.clamp(v,0,100);document.querySelector('#sanityValue').textContent=Math.round(sanity)+'%';const fill=document.querySelector('#sanityFill');fill.style.width=sanity+'%';fill.style.background=sanity<30?'#a65c58':sanity<60?'#b5a36a':'#a9c7b4';}
 function advanceSleep(hours){minutes+=Math.round(hours*60);lastMinute=performance.now();setSanity(sanity+Math.min(18,hours*2.2));closePanel();showToast(`Has dormido ${hours} ${hours===1?'hora':'horas'}.`);updateTime(performance.now());}
-document.querySelector('#sleep').onclick=()=>{openPanel('DESCANSAR',`<p>¿Cuánto tiempo quieres dormir?</p><p>El tiempo avanzará y el ciclo de día y noche cambiará.</p><div id="sleepChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button data-hours="1">1 HORA</button><button data-hours="3">3 HORAS</button><button data-hours="6">6 HORAS</button><button data-hours="12">12 HORAS</button></div>`);document.querySelectorAll('#sleepChoices button').forEach(b=>b.onclick=()=>advanceSleep(Number(b.dataset.hours)));};
+document.querySelector('#sleep').onclick=()=>{const bed=bedSpots.find(b=>Math.hypot(player.position.x-b.x,player.position.z-b.z)<3.4);if(!bed){showToast('Necesitas estar junto a una cama para poder dormir.');return;}openPanel('DESCANSAR',`<p>Estás junto a una cama. ¿Cuánto tiempo quieres dormir?</p><p>El tiempo avanzará y el ciclo de día y noche cambiará.</p><div id="sleepChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><button data-hours="1">1 HORA</button><button data-hours="3">3 HORAS</button><button data-hours="6">6 HORAS</button><button data-hours="12">12 HORAS</button></div>`);document.querySelectorAll('#sleepChoices button').forEach(b=>b.onclick=()=>advanceSleep(Number(b.dataset.hours)));};
 function showToast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.style.display='none',3500)}
 function openPanel(title,body){document.querySelector('#panelTitle').textContent=title;document.querySelector('#panelBody').innerHTML=body;document.querySelector('#panel').style.display='block';}
 function closePanel(){document.querySelector('#panel').style.display='none'}
@@ -209,7 +213,22 @@ function enterHide(){const spot=nearestHideSpot();if(!spot||isHidden)return;isHi
 function leaveHide(){isHidden=false;player.visible=true;shadowAlert=false;breathHeld=false;stealthBox.style.display='none';hideBtn.textContent='ESCONDERSE';hideBtn.style.display='none';showToast('Has salido del escondite.');}
 hideBtn.onclick=()=>{if(isHidden){leaveHide();return;}enterHide();};
 stealthHold.addEventListener('pointerdown',e=>{e.preventDefault();breathHeld=true;});['pointerup','pointercancel','pointerleave'].forEach(ev=>stealthHold.addEventListener(ev,()=>breathHeld=false));
-function caughtByShadow(){captureCount++;isHidden=false;player.visible=true;stealthBox.style.display='none';breathHeld=false;shadowAlert=false;shadow.position.set(-17,0,-4.2);player.position.set(0,0,5);yaw=0;firstPerson=false;document.querySelector('#view').textContent='VISTA: 3.ª';if(captureCount===1){openPanel('LA SOMBRA SE APIADÓ DE TI','<p>La sombra se ha apiadado de ti.</p><p>Te quedan dos intentos.</p><button id="continueRun">CONTINUAR</button>');}else if(captureCount===2){openPanel('LA SOMBRA DUDA','<p>Está empezando a dudar si dejarte escapar… o atraparte para siempre.</p><p>Te queda un último intento.</p><button id="continueRun">CONTINUAR</button>');}else{captureCount=0;minutes=11*60+15;setSanity(100);investigationNotes.length=0;clues.forEach(c=>c.found=false);openPanel('LA SOMBRA YA SE HARTÓ','<p>La sombra ya se hartó. Ya no tienes a dónde ir.</p><p>Has perdido. La historia vuelve a comenzar desde cero.</p><button id="continueRun">VOLVER A EMPEZAR</button>');}document.querySelector('#continueRun').onclick=()=>{closePanel();lastMinute=performance.now();};}
+function caughtByShadow(){
+ captureCount++;isHidden=false;player.visible=true;stealthBox.style.display='none';breathHeld=false;shadowAlert=false;
+ // Close the camera completely so the player never respawns stuck in its first-person state.
+ if(cameraOpen){cameraOpen=false;recording=false;camHud.style.display='none';recordBtn.style.display='none';nvBtn.style.display='none';recordBtn.textContent='REC: OFF';document.querySelector('#cameraItem').textContent='CÁMARA';}
+ firstPerson=false;previousView=false;document.querySelector('#view').textContent='VISTA: 3.ª';
+ // Release every movement input/pointer that may have remained pressed during the capture overlay.
+ moveX=0;moveY=0;stickActive=false;stickId=null;knob.style.left='50%';knob.style.top='50%';keys={};if(typeof pointers!=='undefined')pointers.clear();if(typeof lookPointer!=='undefined')lookPointer=null;if(typeof pinchStart!=='undefined')pinchStart=0;
+ // Choose a different safe spawn each time, away from houses and the hospital path.
+ const respawns=[[-3,3],[3,-30],[-4,-62],[4,-82],[-3,-116],[4,-137],[0,-18]];
+ let options=respawns.filter(([x,z])=>!blocked(x,z));let pick=options[Math.floor(Math.random()*options.length)]||[0,3];
+ if(captureCount===3){captureCount=0;minutes=11*60+15;setSanity(100);investigationNotes.length=0;clues.forEach(c=>c.found=false);pick=[0,3];}
+ player.position.set(pick[0],0,pick[1]);yaw=0;pitch=-.12;zoom=6.5;cameraPositionSmooth=null;
+ shadow.position.set(pick[0]+(Math.random()<.5?-1:1)*(32+Math.random()*14),0,pick[1]-30-Math.random()*18);shadow.visible=false;shadowVanished=false;shadowSeen=false;
+ openPanel(captureCount===1?'LA SOMBRA SE APIADÓ DE TI':captureCount===2?'LA SOMBRA DUDA':'LA SOMBRA YA SE HARTÓ',captureCount===1?'<p>La sombra se ha apiadado de ti.</p><p>Te quedan dos intentos.</p><button id="continueRun">CONTINUAR</button>':captureCount===2?'<p>Está empezando a dudar si dejarte escapar… o atraparte para siempre.</p><p>Te queda un último intento.</p><button id="continueRun">CONTINUAR</button>':'<p>La sombra ya se hartó. Ya no tienes a dónde ir.</p><p>Has perdido. La historia vuelve a comenzar desde cero.</p><button id="continueRun">VOLVER A EMPEZAR</button>');
+ document.querySelector('#continueRun').onclick=()=>{closePanel();moveX=0;moveY=0;keys={};stickActive=false;lastMinute=performance.now();};
+}
 function blocked(x,z){
  for(const a of solidAreas){if(Math.abs(x-a.x)<a.w/2+.38&&Math.abs(z-a.z)<a.d/2+.38)return true;}
  for(const t of treeSolids){if(Math.hypot(x-t.x,z-t.z)<t.r+.42)return true;}
@@ -250,7 +269,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,previ
  if(now-lastSanityTick>1000){const nightNow=(minutes/60)%24>=20||(minutes/60)%24<6;const nearPresence=player.position.distanceTo(shadow.position)<13&&!shadowVanished;setSanity(sanity+(nearPresence?-.85:nightNow?-.22:.08));lastSanityTick=now;if(sanity<25&&Math.floor(now/5000)!==Math.floor((now-1000)/5000))showToast('Te cuesta distinguir lo que es real…');}
  let forward=-(moveY||0),side=moveX||0;
  if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;
- const speed=(keys.shift?7:4.2)*.016;
+ const speed=(keys.shift?7:4.2)*dt;
  if(isHidden||document.querySelector('#panel').style.display==='block'){forward=0;side=0;}
  if(player.position.z>10&&forward>0){forward=0;if(!window.noReturnShown){window.noReturnShown=true;showToast('No puedo volver. No tengo a dónde ir.');}}
  const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
