@@ -1,26 +1,9 @@
-MR STRIKE: THE SIGNAL — PROTOTIPO 0.4
+MR STRIKE: THE SIGNAL — PROTOTIPO 0.5
 
-CAMBIOS PRINCIPALES
-- Nombre y número de versión corregidos a 0.4.
-- Se mantienen joystick, movimiento, cámara orbital, zoom, primera/tercera persona, diario, inventario, pausa e investigación.
-- Se elimina el mensaje permanente de ayuda.
-- Cámara en primera persona al abrir; botón para guardarla y volver a la perspectiva anterior.
-- Visor con líneas de estática, indicador REC, contador de grabación y modo de visión nocturna activable.
-- Consumo de batería más lento en cámara y linterna.
-- Casas más grandes con entradas abiertas, puertas visualmente entreabiertas y colisión en paredes.
-- Árboles con colisión y distribución más concentrada en el bosque; se despejan las parcelas de las casas.
-- Sol, nubes móviles, niebla ambiental, parada de autobús y tráfico escaso durante el día.
-- Presencia paranormal junto a una ventana, visible también de día, que deja una nota automática en el diario.
-- Cámara de tercera persona intenta evitar atravesar geometría y el suelo.
+Actualización sobre el prototipo 0.4.
+- Cámara en tercera persona con detección de obstáculos contra árboles, paredes, techos y puertas.
+- Pellizco con dos dedos acerca la cámara hasta primera persona; al alejarla vuelve a tercera persona.
+- Vehículos con velocidad de circulación más natural.
 
-ACTUALIZAR EN GITHUB
-1. Descomprime el ZIP.
-2. Sube index.html a la raíz del repositorio y reemplaza el anterior.
-3. Pulsa Commit changes y recarga GitHub Pages.
-
-NOTAS DEL PROTOTIPO
-- Las entradas de las casas están abiertas; las puertas no tienen animación todavía.
-- La visión nocturna es un filtro visual del visor; no es un sensor físico real.
-- La grabación y el contador son simulados; no guardan archivos de vídeo.
-- Las colisiones son aproximadas y se seguirán ajustando con tus pruebas.
-- Three.js se carga desde jsDelivr; el juego requiere internet, WebGL y módulos ES.
+Instalación: reemplaza index.html en la raíz del repositorio GitHub y pulsa Commit changes.
+Requiere conexión a internet para cargar Three.js desde jsDelivr.
